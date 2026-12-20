@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A1 · 位切片可逆线路模拟与等价验证</title>
+
+<style>
+/* ai-infra-dev-skills · shared page styles (reports, knowledge pages, hint pages). No dependencies. */
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --surface-2: #f0eee8; --border: #dedad0;
+  --text: #22211e; --muted: #6b675e; --accent: #2f6fdb; --accent-soft: #e3ecfb;
+  --code-bg: #f3f1ea; --hl: #ffb020; --hl-soft: #fff1d6;
+  --l1: #2e8b57; --l1-soft: #e4f3ea; --l2: #b7791f; --l2-soft: #fbf0dc; --l3: #c0392b; --l3-soft: #fbe5e2;
+  --ok: #2e8b57; --bad: #c0392b; --warn: #b7791f; --idea: #7a4fc4;
+  --tk-kw: #8a3ab9; --tk-str: #2f7d32; --tk-num: #b5541c; --tk-com: #8a867c; --tk-fn: #2457b8; --tk-type: #0f7b8a;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04); --radius: 10px;
+  --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei",
+          system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  --left: 268px; --right: 220px; color-scheme: light;
+  /* diagram palette */
+  --f-dot: #d9d5cb; --f-acc: #2f6fdb; --f-acc-bg: #e3ecfb; --f-warn: #b7791f; --f-warn-bg: #fbf0dc; --f-pass: #2e8b57;
+  --f-pass-bg: #e4f3ea; --f-vio: #7a4fc4; --f-vio-bg: #efe8fb; --f-teal: #0f7b8a; --f-teal-bg: #e0f2f4;
+  --f-todo: #c0392b; --f-todo-bg: #fbe5e2;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17181b; --surface: #1f2125; --surface-2: #26282d; --border: #363a41; --text: #e6e4df; --muted: #a19d94;
+  --accent: #7aa7ff; --accent-soft: #23314d; --code-bg: #1b1d21; --hl: #ffc14d; --hl-soft: #3a2f14;
+  --l1: #5cc98b; --l1-soft: #1d3327; --l2: #e6b25c; --l2-soft: #3a2f1b; --l3: #f08070; --l3-soft: #3d2320;
+  --ok: #5cc98b; --bad: #f08070; --warn: #e6b25c; --idea: #b79cf0;
+  --tk-kw: #d19ef0; --tk-str: #8fd18f; --tk-num: #f0a35e; --tk-com: #7f7b73; --tk-fn: #8cb4ff; --tk-type: #5cc9d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  --f-dot: #30333a; --f-acc: #7aa7ff; --f-acc-bg: #23314d; --f-warn: #e6b25c; --f-warn-bg: #3a2f1b; --f-pass: #5cc98b;
+  --f-pass-bg: #1d3327; --f-vio: #b79cf0; --f-vio-bg: #2c2440; --f-teal: #5cc9d6; --f-teal-bg: #163238;
+  --f-todo: #f08070; --f-todo-bg: #3d2320; } }
+:root[data-theme="dark"] {
+  --bg: #17181b; --surface: #1f2125; --surface-2: #26282d; --border: #363a41; --text: #e6e4df; --muted: #a19d94;
+  --accent: #7aa7ff; --accent-soft: #23314d; --code-bg: #1b1d21; --hl: #ffc14d; --hl-soft: #3a2f14;
+  --l1: #5cc98b; --l1-soft: #1d3327; --l2: #e6b25c; --l2-soft: #3a2f1b; --l3: #f08070; --l3-soft: #3d2320;
+  --ok: #5cc98b; --bad: #f08070; --warn: #e6b25c; --idea: #b79cf0;
+  --tk-kw: #d19ef0; --tk-str: #8fd18f; --tk-num: #f0a35e; --tk-com: #7f7b73; --tk-fn: #8cb4ff; --tk-type: #5cc9d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  --f-dot: #30333a; --f-acc: #7aa7ff; --f-acc-bg: #23314d; --f-warn: #e6b25c; --f-warn-bg: #3a2f1b; --f-pass: #5cc98b;
+  --f-pass-bg: #1d3327; --f-vio: #b79cf0; --f-vio-bg: #2c2440; --f-teal: #5cc9d6; --f-teal-bg: #163238;
+  --f-todo: #f08070; --f-todo-bg: #3d2320; }
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.78 var(--font); overflow-x: hidden; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px;
+  padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; line-height: 1.5; }
+.btn:hover:not(:disabled) { border-color: var(--accent); } .btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- layout: left nav · content · right outline (code-wiki style) ---------- */
+.layout { display: grid; grid-template-columns: var(--left) minmax(0, 1fr); }
+.layout.has-right { grid-template-columns: var(--left) minmax(0, 1fr) var(--right); }
+.sidebar, .outline { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; scrollbar-width: thin; }
+.sidebar { border-right: 1px solid var(--border); padding: 18px 10px 40px 16px; font-size: 13.2px; }
+.sidebar .brand { display: block; font-weight: 800; font-size: 15px; margin: 0 0 12px 6px; color: var(--text); }
+.sidebar a { display: block; padding: 2px 8px; border-radius: 6px; color: var(--text); line-height: 1.5; }
+.sidebar a:hover, .outline a:hover { background: var(--surface-2); text-decoration: none; }
+.sidebar .nav-group { margin: 14px 0 2px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.sidebar a.nav-l2 { font-weight: 650; margin-top: 6px; }
+.sidebar a.nav-l3 { padding-left: 20px; color: var(--muted); font-size: 12.6px; }
+.sidebar a.cur, .outline a.cur { background: var(--accent-soft); color: var(--accent); }
+.sidebar a .nid { font: 700 12px var(--mono); color: var(--accent); margin-right: 6px; }
+.sidebar a.done .nid::after { content: " ✓"; color: var(--ok); }
+.outline { border-left: 1px solid var(--border); padding: 22px 12px 40px; font-size: 12.6px; }
+.outline .ttl { font-weight: 700; color: var(--muted); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px 6px; }
+.outline a { display: block; padding: 2px 6px; border-radius: 6px; color: var(--muted); line-height: 1.45; }
+.outline a.o3 { padding-left: 16px; }
+main { max-width: 940px; padding: 28px 40px 90px; min-width: 0; }
+.cover { padding: 30px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.cover .kicker { font: 700 12px var(--mono); letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+.cover h1 { font-size: 33px; line-height: 1.25; margin: 10px 0 10px; letter-spacing: -.01em; }
+.cover .lede { color: var(--muted); margin: 6px 0; font-size: 16px; }
+.cover .meta { font: 12.5px var(--mono); color: var(--muted); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin: 48px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.theme-btn { position: fixed; right: 16px; bottom: 16px; z-index: 20; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); border-radius: 999px; padding: 6px 12px; font: 13px var(--font); cursor: pointer; box-shadow: var(--shadow); }
+
+/* ---------- typography ---------- */
+h2 { font-size: 25px; margin: 60px 0 12px; padding-top: 10px; border-top: 2px solid var(--text); letter-spacing: -.01em; }
+h3 { font-size: 19px; margin: 34px 0 8px; } h4 { font-size: 16px; margin: 22px 0 6px; }
+p, li { text-wrap: pretty; }
+code { font: 0.88em var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 12.8px; overflow-wrap: normal; }
+a.src { font: 0.86em var(--mono); background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+a.src::after { content: " ↗"; font-size: .85em; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); }
+th, td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: var(--surface-2); font-weight: 650; }
+th:first-child, td:first-child { min-width: 5.5em; }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--border); color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+
+/* ---------- callouts ---------- */
+.callout { margin: 16px 0; padding: 10px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; }
+.callout > :first-child { margin-top: 4px; } .callout > :last-child { margin-bottom: 4px; }
+.callout-title { font-weight: 700; margin-bottom: 2px; }
+.callout.key, .callout.info { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.callout.key > .callout-title, .callout.info > .callout-title { color: var(--accent); }
+.callout.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
+.callout.warn > .callout-title { color: var(--warn); }
+.callout.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.callout.idea { border-left-color: var(--idea); background: color-mix(in srgb, var(--idea) 7%, var(--surface)); }
+.callout.idea > .callout-title { color: var(--idea); }
+.callout.analogy { border-left-color: #d9822b; background: color-mix(in srgb, #d9822b 7%, var(--surface)); }
+.callout.analogy > .callout-title { color: #b8691c; }
+
+/* ---------- hints / answers / solutions ---------- */
+details.hint, details.solution { margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+details.hint > summary, details.solution > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-weight: 650; border-radius: var(--radius); }
+details > summary::-webkit-details-marker { display: none; }
+details.hint > summary::after, details.solution > summary::after { content: "▸"; margin-left: auto; color: var(--muted); }
+details[open].hint > summary::after, details[open].solution > summary::after { content: "▾"; }
+details[open].hint > summary, details[open].solution > summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+details.hint > .body, details.solution > .body { padding: 6px 16px 14px; }
+.lvl { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12px; font-weight: 700; color: #fff; }
+details.hint.l1 > summary { background: var(--l1-soft); } details.hint.l1 .lvl { background: var(--l1); }
+details.hint.l2 > summary { background: var(--l2-soft); } details.hint.l2 .lvl { background: var(--l2); }
+details.hint.l3 > summary { background: var(--l3-soft); } details.hint.l3 .lvl { background: var(--l3); }
+details.solution > summary { background: var(--l3-soft); } details.solution .lvl { background: var(--l3); }
+.spoiler-note { font-size: 12px; color: var(--muted); font-weight: 400; }
+details.answer { margin: 10px 0; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface); }
+details.answer > summary { cursor: pointer; padding: 6px 12px; color: var(--accent); font-size: 14px; }
+details.answer > .body { padding: 2px 14px 10px; }
+
+/* ---------- code boxes ---------- */
+.codebox { margin: 14px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--code-bg); }
+.code-head { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.code-head .path { font-family: var(--mono); font-weight: 600; } .code-head .btn { margin-left: auto; padding: 1px 8px; font-size: 12px; }
+.codebox pre { margin: 0; border: 0; border-radius: 0; max-height: 560px; }
+.hljs-keyword, .hljs-built_in { color: var(--tk-kw); } .hljs-string { color: var(--tk-str); } .hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; } .hljs-title, .hljs-title.function_ { color: var(--tk-fn); }
+.hljs-type, .hljs-class .hljs-title { color: var(--tk-type); } .hljs-meta { color: var(--warn); }
+
+/* ---------- stepper (step-through animation) ---------- */
+.stepper { margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.stepper > .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.stepper .st-title { font-weight: 650; } .stepper .st-count { color: var(--muted); font: 13px var(--mono); }
+.stepper .st-ctrl { margin-left: auto; display: flex; gap: 6px; }
+.stepper .st-dots { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; }
+.stepper .st-dot { width: 26px; height: 22px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 11px var(--mono); cursor: pointer; padding: 0; }
+.stepper .st-dot.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stepper .st-dot.seen:not(.on) { border-color: var(--accent); color: var(--accent); }
+.stepper .st-diagram { padding: 10px 12px 0; } .stepper .st-diagram figure.flow { margin: 0; box-shadow: none; }
+.stepper .step { padding: 8px 16px 12px; }
+.stepper .step > .step-title { font-weight: 650; margin: 4px 0 6px; color: var(--accent); }
+.stepper.js .step { display: none; } .stepper.js .step.active { display: block; animation: fadein .22s ease; }
+.stepper:not(.js) .step + .step { border-top: 1px dashed var(--border); }
+@keyframes fadein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ---------- tabs ---------- */
+.tabs { margin: 14px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.tab-heads { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius) var(--radius) 0 0; }
+.tab-btn { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 8px 8px 0 0; font: inherit; font-size: 13.5px; cursor: pointer; }
+.tab-btn.on { background: var(--surface); border-color: var(--border); color: var(--text); font-weight: 650; margin-bottom: -1px; }
+.tab-pane { display: none; padding: 4px 16px 10px; } .tab-pane.on { display: block; }
+
+/* ---------- cells ---------- */
+.cells { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+.cell { display: inline-block; min-width: 24px; padding: 0 5px; text-align: center; border: 1px solid var(--border); border-radius: 5px; font: 12px/20px var(--mono); background: var(--surface); }
+.cell.t { background: var(--f-acc-bg); border-color: var(--f-acc); } .cell.h { background: var(--f-vio-bg); border-color: var(--f-vio); }
+.cell.w { background: var(--f-teal-bg); border-color: var(--f-teal); } .cell.on { background: var(--hl-soft); border-color: var(--hl); font-weight: 700; }
+.cell.off { opacity: .45; } .cell.bad { background: var(--l3-soft); border-color: var(--bad); color: var(--bad); }
+.cell.ok { background: var(--l1-soft); border-color: var(--ok); color: var(--ok); } .cell.gap { border-style: dashed; }
+
+/* ---------- hub cards / progress ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 8px; }
+.card { display: block; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; color: var(--text); box-shadow: var(--shadow); }
+.card:hover { border-color: var(--accent); text-decoration: none; }
+.card .cid { font: 700 12.5px var(--mono); color: var(--accent); } .card .cmeta { color: var(--muted); font-size: 12px; }
+.card .ctitle { font-weight: 650; margin: 2px 0 6px; line-height: 1.45; }
+.card .clinks { font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.card.done { border-color: var(--ok); } .card.done .cid::after { content: " ✓"; color: var(--ok); }
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 8px 0 4px; }
+.progress > div { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.done-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
+
+/* ---------- React-Flow-style diagrams ---------- */
+figure.flow { margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.flow-head { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; font-weight: 700; font-size: 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.flow-hint { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.flow-body { overflow-x: auto; }
+.flow-body svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: var(--font); }
+figure.flow figcaption { padding: 7px 12px 9px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.f-bgdot { fill: var(--f-dot); }
+.f-node rect.f-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.3; filter: drop-shadow(0 1px 1.5px rgba(10,20,40,.10)); transition: stroke-width .15s, opacity .2s; }
+.f-node text.f-t { fill: var(--text); font-size: 13px; font-weight: 650; }
+.f-node text.f-s { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.f-node .f-handle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; }
+.f-node.k-acc rect.f-box { fill: var(--f-acc-bg); stroke: var(--f-acc); } .f-node.k-warn rect.f-box { fill: var(--f-warn-bg); stroke: var(--f-warn); }
+.f-node.k-pass rect.f-box { fill: var(--f-pass-bg); stroke: var(--f-pass); } .f-node.k-vio rect.f-box { fill: var(--f-vio-bg); stroke: var(--f-vio); }
+.f-node.k-teal rect.f-box { fill: var(--f-teal-bg); stroke: var(--f-teal); } .f-node.k-todo rect.f-box { fill: var(--f-todo-bg); stroke: var(--f-todo); }
+.f-node.k-dark rect.f-box { fill: var(--text); stroke: var(--text); } .f-node.k-dark text { fill: var(--bg) !important; }
+.f-node.k-ghost rect.f-box { fill: none; stroke-dasharray: 4 3; }
+.f-grp rect { fill: none; stroke: var(--border); stroke-width: 1.4; stroke-dasharray: 6 4; }
+.f-grp text { fill: var(--muted); font-size: 11.5px; font-family: var(--mono); }
+.f-grp.k-acc rect { fill: var(--f-acc-bg); fill-opacity: .35; stroke: var(--f-acc); } .f-grp.k-warn rect { fill: var(--f-warn-bg); fill-opacity: .45; stroke: var(--f-warn); }
+.f-grp.k-pass rect { fill: var(--f-pass-bg); fill-opacity: .45; stroke: var(--f-pass); } .f-grp.k-vio rect { fill: var(--f-vio-bg); fill-opacity: .45; stroke: var(--f-vio); }
+.f-grp.k-teal rect { fill: var(--f-teal-bg); fill-opacity: .45; stroke: var(--f-teal); } .f-grp.k-todo rect { fill: var(--f-todo-bg); fill-opacity: .45; stroke: var(--f-todo); }
+.f-e { fill: none; stroke: var(--muted); stroke-width: 1.6; transition: opacity .2s; }
+.f-e.k-acc { stroke: var(--f-acc); } .f-e.k-warn { stroke: var(--f-warn); } .f-e.k-pass { stroke: var(--f-pass); }
+.f-e.k-vio { stroke: var(--f-vio); } .f-e.k-teal { stroke: var(--f-teal); } .f-e.k-todo { stroke: var(--f-todo); }
+.f-ah { fill: var(--muted); transition: opacity .2s; } .f-ah.k-acc { fill: var(--f-acc); } .f-ah.k-warn { fill: var(--f-warn); } .f-ah.k-pass { fill: var(--f-pass); }
+.f-ah.k-vio { fill: var(--f-vio); } .f-ah.k-teal { fill: var(--f-teal); } .f-ah.k-todo { fill: var(--f-todo); }
+.f-e.dash { stroke-dasharray: 5 4; }
+.f-e.anim, .st-diagram svg.f-step .f-e.hl { stroke-dasharray: 6 4; animation: fdash .9s linear infinite; }
+@keyframes fdash { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .f-e.anim, .st-diagram svg.f-step .f-e.hl { animation: none; } }
+.f-el rect { fill: var(--surface); stroke: var(--border); } .f-el text { fill: var(--text); font-size: 11px; font-family: var(--mono); }
+svg.f-on .f-e:not(.hl), svg.f-on .f-el:not(.hl), svg.f-on .f-ah:not(.hl), svg.f-step .f-e:not(.hl), svg.f-step .f-ah:not(.hl), svg.f-step .f-el:not(.hl) { opacity: .15; }
+svg.f-on .f-node:not(.hl), svg.f-step .f-node:not(.hl) { opacity: .35; }
+svg .f-node.hl rect.f-box { stroke-width: 2.6; }
+svg.f-step .f-node.hl rect.f-box { stroke: var(--hl); stroke-width: 3; }
+
+/* ---------- responsive / print ---------- */
+@media (max-width: 1180px) { .layout.has-right { grid-template-columns: var(--left) minmax(0, 1fr); } .outline { display: none; } }
+@media (max-width: 900px) {
+  .layout, .layout.has-right { display: block; } .sidebar, .outline { display: none; }
+  main { padding: 16px 16px 80px; } .cover h1 { font-size: 26px; } h2 { font-size: 22px; }
+}
+@media print {
+  .sidebar, .outline, .theme-btn, .flow-hint, .st-ctrl, .st-dots, .pager, .code-head .btn, .done-row, .progress, #prog-text { display: none !important; }
+  .layout, .layout.has-right { display: block; } main { max-width: none; padding: 0; }
+  body { font-size: 12.5px; background: #fff; }
+  h2 { break-before: page; margin-top: 0; } h3, h4 { break-after: avoid; }
+  .page-break { break-before: page; }
+  figure.flow, .callout, table, .stepper .step, details.answer { break-inside: avoid; }
+  .codebox pre { max-height: none !important; overflow: visible !important; white-space: pre-wrap; word-break: break-all; }
+  .stepper.js .step { display: block !important; border-top: 1px dashed var(--border); }
+  a.src::after { content: ""; }
+  .f-e.anim { animation: none; }
+}
+
+</style>
+</head>
+<body data-store="ai4science-drills" data-copied="已复制">
+<div class="layout has-right">
+<nav class="sidebar" aria-label="nav"><a class="brand" href="../index.html">AI4Science drills</a>
+<div class="nav-group">领域知识</div>
+<a class="nav-l3" href="../knowledge/overview.html">总览：AI4Science 里的系统工程</a>
+<a class="nav-l3" href="../knowledge/quantum.html">量子编译与纠错：工程师需要知道的部分</a>
+<a class="nav-l3" href="../knowledge/simulation.html">科学模型推理：原子势模拟与结构预测</a>
+<a class="nav-l3" href="../knowledge/verifiers.html">验证器驱动的后训练与搜索</a>
+<div class="nav-group">Track A · 量子编译与纠错</div>
+<a class="nav-l3 cur" data-id="A1" href="../hints/a1_bitsliced_sim.html"><span class="nid">A1</span>位切片可逆线路模拟与等价验证</a>
+<a class="nav-l3" data-id="A2" href="../hints/a2_reaction_depth.html"><span class="nid">A2</span>流式 reaction depth 与 Toffoli 计数</a>
+<a class="nav-l3" data-id="A3" href="../hints/a3_repetition_decoder.html"><span class="nid">A3</span>重复码的带权最小匹配解码与逻辑错误率</a>
+<div class="nav-group">Track B · 原子势与批量模拟</div>
+<a class="nav-l3" data-id="B1" href="../hints/b1_cell_list.html"><span class="nid">B1</span>周期边界的 linked-cell 邻居表（多体系 batch）</a>
+<a class="nav-l3" data-id="B2" href="../hints/b2_mole_grouped.html"><span class="nid">B2</span>MoLE 线性层：从逐体系循环到分组批量</a>
+<a class="nav-l3" data-id="B3" href="../hints/b3_inflight_batcher.html"><span class="nid">B3</span>显存估计、装箱与 in-flight 批调度</a>
+<div class="nav-group">Track C · 结构模型推理服务</div>
+<a class="nav-l3" data-id="C1" href="../hints/c1_tri_mul_chunk.html"><span class="nid">C1</span>三角乘法更新：分块计算与 chunk size 调优</a>
+<a class="nav-l3" data-id="C2" href="../hints/c2_length_bucket_planner.html"><span class="nid">C2</span>显存模型、长度分桶与 OOM 二分重试</a>
+<a class="nav-l3" data-id="C3" href="../hints/c3_msa_gpu_pipeline.html"><span class="nid">C3</span>MSA 预计算与 GPU 推理解耦的流水线模拟</a>
+<div class="nav-group">Track D · 验证器驱动的后训练与搜索</div>
+<a class="nav-l3" data-id="D1" href="../hints/d1_verifier_rewards.html"><span class="nid">D1</span>验证器池、结果缓存与 GRPO 优势</a>
+<a class="nav-l3" data-id="D2" href="../hints/d2_map_elites_db.html"><span class="nid">D2</span>MAP-Elites 程序库：岛屿、精英替换、迁移</a>
+<a class="nav-l3" data-id="D3" href="../hints/d3_trial_queue.html"><span class="nid">D3</span>Agent 评测：并发、重试策略与 pass@k</a></nav>
+<main>
+<header class="cover"><div class="kicker">A1 · Track A · 量子编译与纠错 · 55 分钟 · 中</div><h1>A1 · 位切片可逆线路模拟与等价验证</h1><p class="lede">用一个整数同时装下几十个输入样本，一条按位运算模拟所有样本；再在上面搭一个能报出“第一个反例”的验证器——这正是量子编译比赛评测器的核心。</p><p class="small">文件: <a href="https://github.com/kzhou003/ai4science-drills/blob/main/mine/a1_bitsliced_sim.py"><code>mine/a1_bitsliced_sim.py</code></a> <span class="muted small">你的代码</span> · <a href="https://github.com/kzhou003/ai4science-drills/blob/main/tests/test_a1_bitsliced_sim.py"><code>tests/test_a1_bitsliced_sim.py</code></a> <span class="muted small">测试</span> · <a href="https://github.com/kzhou003/ai4science-drills/blob/main/solutions/a1_bitsliced_sim.py"><code>solutions/a1_bitsliced_sim.py</code></a> <span class="muted small">参考解</span></p><label class="done-row"><input type="checkbox" id="done-box" data-id="A1"> 我已完成这道题</label></header>
+<h2 id="a1-1">题面速览</h2>
+<ul>
+<li><strong>在系统中的位置</strong>：Google Quantum AI 的量子线路编译比赛要求提交的线路在经典输入上算对、辅助比特还原为 0。评测用 kickmix 的 <a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/sim/sim.h#L72">Sim</a>，它一次模拟一个 64 位字那么多的样本；<a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/sim/fuzzer.h#L39">CircuitFuzzer</a> 随机抽输入、比对期望输出。</li>
+<li><strong>你要实现</strong>：<code>pack</code> / <code>unpack</code>（样本 ↔ 位切片）、<code>apply</code>（X、CX、CCX、SWAP）、<code>inverse</code>、<code>verify</code>、<code>equivalent</code>。<code>Counterexample</code> 已经给出。</li>
+<li><strong>难点在这几条规则</strong>：
+<ol>
+<li><code>state[q]</code> 的第 k 位是第 k 个样本里比特 q 的值——这是一次转置。</li>
+<li>X 只能翻转低 <code>num_shots</code> 位，Python 的 <code>~</code> 会产生负数。</li>
+<li>验证有三类错误：输出错、输入寄存器被改、辅助比特没还原；同一样本按这个顺序报第一个。</li>
+<li>结果不能依赖 <code>batch_size</code>。</li>
+</ol>
+</li>
+</ul>
+<p><strong>验收要点</strong>：pack 的位布局 · 往返一致 · X 不产生多余的位 · 非法门报错 · 三类反例各自被抓到 · 反例按输入顺序 · 同一样本的优先级 · 与 batch_size 无关 · 寄存器可放在任意物理比特 · 等价检查 · 300 门随机线路与逐样本模拟一致。</p>
+<h2 id="a1-2">直觉与类比</h2>
+
+<div class="callout analogy"><div class="callout-title">类比 · 一张考卷同时批 64 份</div><p>老师不是一份一份地批，而是把 64 份答卷叠在一起，在同一题的位置打一个孔：孔下面是对是错，64 份一起看。位切片就是这样：“同一题”= 同一个比特，“叠在一起”= 把 64 个样本的这个比特放进一个整数，“打孔”= 一条按位运算（<code>^</code>、<code>&amp;</code>）。CCX 就是 <code>t ^= a &amp; b</code>，一次处理全部样本，没有任何按样本的 if。</p>
+</div>
+<h2 id="a1-3">图解：从样本到位切片，再到验证</h2>
+
+<figure class="flow"><div class="flow-head">一次验证的数据流<span class="flow-hint">悬停节点查看连接</span></div><div class="flow-body" data-flow="{&quot;title&quot;: &quot;一次验证的数据流&quot;, &quot;nodes&quot;: [{&quot;id&quot;: &quot;xs&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;输入样本&quot;, &quot;s&quot;: &quot;x = 0..7&quot;, &quot;k&quot;: &quot;dark&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;pk&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;pack 转置&quot;, &quot;s&quot;: &quot;样本×比特→比特×样本&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;ap&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;apply 线路&quot;, &quot;s&quot;: &quot;整字按位运算&quot;, &quot;k&quot;: &quot;teal&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;rd&quot;, &quot;c&quot;: 3.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;按寄存器读出&quot;, &quot;s&quot;: &quot;unpack&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;ck&quot;, &quot;c&quot;: 4.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;三类检查&quot;, &quot;s&quot;: &quot;输出/输入/辅助&quot;, &quot;k&quot;: &quot;warn&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;ce&quot;, &quot;c&quot;: 4.0, &quot;r&quot;: 1.0, &quot;t&quot;: &quot;Counterexample&quot;, &quot;s&quot;: &quot;第一个失败样本&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}], &quot;edges&quot;: [{&quot;a&quot;: &quot;xs&quot;, &quot;b&quot;: &quot;pk&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;pk&quot;, &quot;b&quot;: &quot;ap&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;ap&quot;, &quot;b&quot;: &quot;rd&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;rd&quot;, &quot;b&quot;: &quot;ck&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;ck&quot;, &quot;b&quot;: &quot;ce&quot;, &quot;t&quot;: &quot;失败&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}], &quot;groups&quot;: [], &quot;cfg&quot;: {&quot;cw&quot;: 190.0, &quot;rh&quot;: 96.0, &quot;nw&quot;: 160.0}}"></div><figcaption>关键是第二步：模拟时按“比特”取字，才能一条指令处理一批样本。kickmix 用 <a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/sim/sim.h#L39">inplace_transpose_64x64</a> 做同样的转置。</figcaption></figure>
+<h2 id="a1-4">逐步演示</h2>
+
+<div class="stepper"><div class="st-head"><span class="st-title">▶ 线路 out = (a AND b) XOR c，3 个样本同时跑</span><span class="st-count"></span><span class="st-ctrl"><button type="button" class="btn st-play" data-play="▶ 自动播放" data-pause="❚❚ 暂停">▶ 自动播放</button><button type="button" class="btn st-prev">← 上一步</button><button type="button" class="btn primary st-next">下一步 →</button></span></div><div class="st-dots"></div><div class="st-diagram"><figure class="flow"><div class="flow-body" data-flow="{&quot;title&quot;: &quot;&quot;, &quot;nodes&quot;: [{&quot;id&quot;: &quot;a&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;q0..q2 输入&quot;, &quot;s&quot;: &quot;a,b,c&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;anc&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 1.0, &quot;t&quot;: &quot;q4 辅助&quot;, &quot;s&quot;: &quot;存 a AND b&quot;, &quot;k&quot;: &quot;warn&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;out&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;q3 输出&quot;, &quot;s&quot;: &quot;结果&quot;, &quot;k&quot;: &quot;pass&quot;, &quot;w&quot;: 1.0}], &quot;edges&quot;: [{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;anc&quot;, &quot;t&quot;: &quot;CCX&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;anc&quot;, &quot;b&quot;: &quot;out&quot;, &quot;t&quot;: &quot;CX&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;out&quot;, &quot;t&quot;: &quot;CX c&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}], &quot;groups&quot;: [], &quot;cfg&quot;: {&quot;cw&quot;: 230.0, &quot;rh&quot;: 90.0, &quot;nw&quot;: 140.0}}"></div></figure></div><div class="st-body"><div class="step" data-hl="a"><div class="step-title">1. pack 三个样本</div><p>样本 x = 0b011、0b101、0b111（低位是 a）。<code>pack(xs, 5)</code> 得到 <code>state = [0b111, 0b101, 0b110, 0, 0]</code>：比如 q1（b）的字是 <code>0b101</code>，表示样本 0 和样本 2 的 b = 1。</p>
+</div><div class="step" data-hl="a,anc"><div class="step-title">2. CCX q0 q1 q4</div><p><code>state[4] ^= state[0] &amp; state[1]</code> = <code>0b111 &amp; 0b101</code> = <code>0b101</code>：样本 0、2 的 a AND b = 1。unpack 后三个样本的整数是 <code>[19, 5, 23]</code>。</p>
+</div><div class="step" data-hl="anc,out"><div class="step-title">3. CX q4 q3 与 CX q2 q3</div><p>先把辅助比特拷到输出：q3 = <code>0b101</code>；再异或 c（q2 = <code>0b110</code>）：q3 = <code>0b011</code>。此时样本整数为 <code>[27, 13, 23]</code>。</p>
+</div><div class="step" data-hl="a,anc"><div class="step-title">4. CCX q0 q1 q4（还原辅助比特）</div><p>再做一次同样的 CCX，q4 回到 0。最终 <code>[11, 13, 7]</code>：输出位（第 3 位）分别是 1、1、0，等于 (a∧b)⊕c。漏掉这一步，<code>verify</code> 在 x = 3 处报 <code>Counterexample(3, 'dirty_ancilla', 1)</code>。</p>
+</div></div></div>
+<h2 id="a1-5">易错点</h2>
+<ul>
+<li><strong>用 <code>~</code> 实现 X。</strong> Python 整数没有固定宽度，<code>~0b101</code> 是 <code>-6</code>，之后 unpack 读到一堆 1。测试 <code>test_x_flips_only_the_live_shots</code> 会抓到。</li>
+<li><strong>忘了检查辅助比特和输入寄存器。</strong> 经典上看输出对了就行，但在量子线路里残留的垃圾会和结果纠缠，干涉就坏了。两个专门的测试分别抓这两类。</li>
+<li><strong>按批找到失败就返回批里“最小的 x”</strong>，而不是按输入顺序的第一个。<code>inputs = [7, 5, 4]</code> 的测试会抓到。</li>
+<li><strong>同一样本先报 dirty_ancilla。</strong> 优先级是 output → input → ancilla。</li>
+<li><strong>寄存器假定在 0..k-1 号比特上。</strong> 测试把 a、b、c 放在 4、2、0 号比特。</li>
+<li><strong>inverse 原地反转了输入列表。</strong> 调用方的线路被你改了，测试会发现。</li>
+</ul>
+<h2 id="a1-6">三级提示</h2>
+
+<details class="hint l1"><summary><span class="lvl">L1</span>I/O 示例与关键问题<span class="spoiler-note">方向（轻度剧透）</span></summary><div class="body"><pre><code class="language-python">GOOD = [(&quot;CCX&quot;, 0, 1, 4), (&quot;CX&quot;, 4, 3), (&quot;CX&quot;, 2, 3), (&quot;CCX&quot;, 0, 1, 4)]
+spec = lambda x: ((x &amp; 1) &amp; ((x &gt;&gt; 1) &amp; 1)) ^ ((x &gt;&gt; 2) &amp; 1)
+pack([0b011, 0b101, 0b111], 5)          # [0b111, 0b101, 0b110, 0, 0]
+verify(GOOD, 5, [0, 1, 2], [3], [4], spec, range(8))        # None
+verify(GOOD[:-1], 5, [0, 1, 2], [3], [4], spec, range(8))   # Counterexample(3, 'dirty_ancilla', 1)
+</code></pre>
+<h4>关键问题</h4>
+<ol>
+<li>为什么 kickmix 要先转置，而不是直接对每个样本跑一遍线路？</li>
+<li>X 门在位切片上应该和什么异或？</li>
+<li>验证一个批次时，怎么保证返回的是“按输入顺序”的第一个反例？</li>
+<li><code>equivalent</code> 为什么只需要一次正向和一次逆向模拟？</li>
+</ol>
+</div></details>
+
+<details class="hint l2"><summary><span class="lvl">L2</span>思路与常见坑<span class="spoiler-note">拆解与常见坑（中度剧透）</span></summary><div class="body"><ul>
+<li><code>pack</code>：对每个样本 k、每个比特 q，若 <code>(x &gt;&gt; q) &amp; 1</code> 就 <code>state[q] |= 1 &lt;&lt; k</code>；<code>unpack</code> 反过来。</li>
+<li><code>apply</code>：<code>ones = (1 &lt;&lt; num_shots) - 1</code>；X 用 <code>^= ones</code>，CX <code>^= state[c]</code>，CCX <code>^= state[a] &amp; state[b]</code>，SWAP 交换两个字。</li>
+<li><code>verify</code>：按 <code>batch_size</code> 切输入 → 在“寄存器坐标”里 pack → 把每一位放到对应的物理比特 → apply → 分别读出输出、输入、辅助寄存器 → 在批内按样本顺序检查三类错误。</li>
+<li><code>equivalent</code>：<code>state = pack(xs, n)</code>，apply ops1，再 apply <code>inverse(ops2)</code>，比较 unpack 结果和输入。</li>
+</ul>
+</div></details>
+
+<details class="hint l3"><summary><span class="lvl">L3</span>详解：答案<span class="spoiler-note">几乎是答案（重度剧透）</span></summary><div class="body"><details class="answer"><summary>关键问题答案</summary><div class="body"><ol>
+<li>逐样本模拟有大量分支和每样本一次的循环；转置后每个门只做一次整字运算，64 个样本（或 Python 里任意多个）同时完成。Stim、kickmix 的速度都来自这里，再叠加 SIMD（kickmix 有 128/256/512 位版本）。</li>
+<li>和“低 <code>num_shots</code> 位全 1”的掩码异或。C++ 里字宽固定，取反就行；Python 必须自己限定宽度。</li>
+<li>批是按输入顺序切的，批内也按样本顺序扫描，遇到第一个失败就返回，所以全局顺序得到保持。</li>
+<li>若 ops1 和 ops2 计算同一个可逆函数 f，则 <code>inverse(ops2) ∘ ops1 = f⁻¹ ∘ f = I</code>。不需要知道 f 是什么，这让它适合做编译器的回归检查：优化前后必须等价。代价是它只在给定的输入上成立。</li>
+</ol>
+</div></details></div></details>
+<h2 id="a1-7">参考解</h2>
+
+<details class="solution"><summary><span class="lvl">✓</span>solutions/a1_bitsliced_sim.py<span class="spoiler-note">先自己写完、跑过测试再看</span></summary><div class="body"><div class="codebox"><div class="code-head"><span class="path">solutions/a1_bitsliced_sim.py</span><span class="muted small">158 行</span><button type="button" class="btn copy">复制</button></div><pre><code class="language-python">&quot;&quot;&quot;A1 · 位切片可逆线路模拟与等价验证 — reference solution.
+
+量子编译比赛（Google Quantum AI · Verifiable Quantum Circuit Compilation）要求线路在经典输入上
+算对，并且把辅助比特还原成 0。kickmix 的 `Sim&lt;b64&gt;` 一次模拟 64 个输入：每个比特存成一个
+64 位字，第 k 位是第 k 个样本里这个比特的值（bit-sliced，位切片）。这道题用 Python 大整数复刻
+这个思路，再在上面搭一个和 `CircuitFuzzer` 同类的验证器。
+
+线路是 op 列表，比特编号 0..n-1：
+    (&quot;X&quot;, t)            t ^= 1
+    (&quot;CX&quot;, c, t)        t ^= c
+    (&quot;CCX&quot;, a, b, t)    t ^= a &amp; b          （Toffoli）
+    (&quot;SWAP&quot;, a, b)      交换 a、b
+四种门都是自己的逆，所以逆线路 = 把 op 顺序倒过来。
+
+规则（测试会检查）：
+- 位切片状态是长度 n 的 int 列表，state[q] 的第 k 位 = 第 k 个样本中比特 q 的值。
+- pack(xs, n)：样本 x 的第 q 位 = 比特 q 的初值；x 放不进 n 个比特时抛 ValueError。
+  unpack(state, num_shots) 是它的逆。
+- apply(ops, state, num_shots) 原地修改并返回 state。X 只翻转低 num_shots 位（不能产生负数或
+  多出来的高位）。CCX 的目标与控制重合、或门名未知，抛 ValueError。
+- inverse(ops) 返回逆线路（新列表，不修改输入）。
+- verify：寄存器是比特下标列表，低位在前。对每个输入 x（按给定顺序）：in_reg 放 x，其余比特为 0；
+  跑线路后依次检查
+    1. out_reg 的值 == spec(x)         否则 kind &quot;output&quot;，got = out_reg 的值
+    2. in_reg 仍然是 x                  否则 kind &quot;input_changed&quot;，got = in_reg 的值
+    3. ancillas 全为 0                  否则 kind &quot;dirty_ancilla&quot;，got = ancillas 组成的整数
+  返回按输入顺序第一个出错样本的 Counterexample(x, kind, got)（同一样本按 1→2→3 报第一个）；
+  全对返回 None。
+- 输入按 batch_size 个一组模拟（模仿 64 位字），结果必须与 batch_size 无关。
+- equivalent(ops1, ops2, n, inputs)：跑 ops1 再跑 inverse(ops2)，状态回到输入即等价；
+  返回第一个不等价的输入，全部等价返回 None。
+
+API
+    Counterexample(x, kind, got)                    given（NamedTuple）
+    pack(xs, n) -&gt; list[int]
+    unpack(state, num_shots) -&gt; list[int]
+    apply(ops, state, num_shots) -&gt; state
+    inverse(ops) -&gt; list
+    verify(ops, n, in_reg, out_reg, ancillas, spec, inputs, batch_size=64) -&gt; Counterexample | None
+    equivalent(ops1, ops2, n, inputs, batch_size=64) -&gt; int | None
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from typing import Callable, NamedTuple, Sequence
+
+
+class Counterexample(NamedTuple):
+    &quot;&quot;&quot;验证失败的第一个样本：输入 x、哪类检查失败、读到的值。&quot;&quot;&quot;
+    x: int
+    kind: str
+    got: int
+
+
+def pack(xs: Sequence[int], n: int) -&gt; list[int]:
+    &quot;&quot;&quot;样本整数 → 位切片状态：state[q] 的第 k 位 = xs[k] 的第 q 位。放不下抛 ValueError。&quot;&quot;&quot;
+    # 这是一次比特矩阵转置（样本 × 比特 → 比特 × 样本）。kickmix 用 inplace_transpose_64x64
+    # 做同样的事：模拟时按“比特”取一个字，一条按位指令就处理了 64 个样本。
+    state = [0] * n
+    for k, x in enumerate(xs):
+        if x &lt; 0 or x &gt;&gt; n:
+            raise ValueError(f&quot;input {x} does not fit in {n} qubits&quot;)
+        for q in range(n):
+            if (x &gt;&gt; q) &amp; 1:
+                state[q] |= 1 &lt;&lt; k
+    return state
+
+
+def unpack(state: Sequence[int], num_shots: int) -&gt; list[int]:
+    &quot;&quot;&quot;pack 的逆：返回每个样本的整数。&quot;&quot;&quot;
+    out = [0] * num_shots
+    for q, word in enumerate(state):
+        for k in range(num_shots):
+            if (word &gt;&gt; k) &amp; 1:
+                out[k] |= 1 &lt;&lt; q
+    return out
+
+
+def apply(ops, state: list[int], num_shots: int) -&gt; list[int]:
+    &quot;&quot;&quot;原地把线路作用在位切片状态上，返回同一个列表。&quot;&quot;&quot;
+    # 每个门对所有样本同时生效：没有按样本的分支，只有整字运算——Stim / kickmix 快的根本原因。
+    ones = (1 &lt;&lt; num_shots) - 1
+    for op in ops:
+        name = op[0]
+        if name == &quot;X&quot;:
+            # 不能写 ~state[t]：Python 的 ~ 得到负数（相当于无限多个 1），之后 unpack 或比较都会错。
+            # 和“低 num_shots 位全 1”的掩码异或，等价于 C++ 里对固定宽度字取反。
+            state[op[1]] ^= ones
+        elif name == &quot;CX&quot;:
+            _, c, t = op
+            state[t] ^= state[c]
+        elif name == &quot;CCX&quot;:
+            _, a, b, t = op
+            # 目标和控制重合就不是可逆门了（t ^= t &amp; b 会丢信息），直接拒绝。
+            if t == a or t == b:
+                raise ValueError(f&quot;CCX target overlaps a control: {op}&quot;)
+            state[t] ^= state[a] &amp; state[b]
+        elif name == &quot;SWAP&quot;:
+            _, a, b = op
+            state[a], state[b] = state[b], state[a]
+        else:
+            raise ValueError(f&quot;unknown gate {name!r}&quot;)
+    return state
+
+
+def inverse(ops) -&gt; list:
+    &quot;&quot;&quot;逆线路：所有门都自逆，所以倒序即可。返回新列表。&quot;&quot;&quot;
+    # 若加入 S、T 这类非自逆门，就要逐个取逆再倒序；对经典可逆（Toffoli）线路，倒序足够。
+    return list(reversed(list(ops)))
+
+
+def _read(state: Sequence[int], reg: Sequence[int], num_shots: int) -&gt; list[int]:
+    &quot;&quot;&quot;读出寄存器在每个样本里的值（reg 低位在前）。&quot;&quot;&quot;
+    return unpack([state[q] for q in reg], num_shots)
+
+
+def verify(ops, n: int, in_reg: Sequence[int], out_reg: Sequence[int], ancillas: Sequence[int],
+           spec: Callable[[int], int], inputs: Sequence[int], batch_size: int = 64):
+    &quot;&quot;&quot;在 inputs 上验证线路，返回第一个 Counterexample 或 None（规则见模块 docstring）。&quot;&quot;&quot;
+    inputs = list(inputs)
+    for start in range(0, len(inputs), batch_size):
+        xs = inputs[start:start + batch_size]
+        # 先在“寄存器坐标”里 pack，再把每一位搬到它的物理比特上；其余比特保持 0。
+        reg_words = pack(xs, len(in_reg))
+        state = [0] * n
+        for i, q in enumerate(in_reg):
+            state[q] = reg_words[i]
+        apply(ops, state, len(xs))
+        outs = _read(state, out_reg, len(xs))
+        ins = _read(state, in_reg, len(xs))
+        ancs = _read(state, ancillas, len(xs))
+        # 按样本顺序找第一个失败。input_changed / dirty_ancilla 在经典上看似无害，但在量子线路里
+        # 残留的垃圾会和结果纠缠、破坏后续干涉，所以比赛的验证器同样判它错。
+        for k, x in enumerate(xs):
+            if outs[k] != spec(x):
+                return Counterexample(x, &quot;output&quot;, outs[k])
+            if ins[k] != x:
+                return Counterexample(x, &quot;input_changed&quot;, ins[k])
+            if ancs[k] != 0:
+                return Counterexample(x, &quot;dirty_ancilla&quot;, ancs[k])
+    return None
+
+
+def equivalent(ops1, ops2, n: int, inputs: Sequence[int], batch_size: int = 64):
+    &quot;&quot;&quot;ops1 · inverse(ops2) 是否在 inputs 上等于恒等；返回第一个反例输入或 None。&quot;&quot;&quot;
+    # 一次正向 + 一次逆向，不需要知道两条线路“应该”算什么。编译器回归测试最常用的检查：
+    # 优化前后的线路必须等价。注意它只在给定输入上成立——穷举小宽度、抽样大宽度。
+    inputs = list(inputs)
+    inv2 = inverse(ops2)
+    for start in range(0, len(inputs), batch_size):
+        xs = inputs[start:start + batch_size]
+        state = pack(xs, n)
+        apply(ops1, state, len(xs))
+        apply(inv2, state, len(xs))
+        back = unpack(state, len(xs))
+        for k, x in enumerate(xs):
+            if back[k] != x:
+                return x
+    return None</code></pre></div></div></details>
+<h2 id="a1-8">面试官追问 &amp; 对照源码</h2>
+<ul>
+<li>kickmix 的 <code>Sim</code> 是模板 <code>Sim&lt;TWord, count_shots&gt;</code>，字宽可以是 64/128/256/512 位：<a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/sim/sim.h#L72">sim.h</a>。你的 Python 版本里“字宽”是什么？换成 numpy 的 <code>uint64</code> 数组需要改哪些地方？</li>
+<li>比赛的验证器还要检查相位（线路在量子上等价，不只是经典置换）。经典位切片模拟能发现相位错误吗？kickmix 的 <code>OutputSample</code> 里有 <code>phase_half_turns</code> 字段：<a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/sim/fuzzer.h#L24">OutputSample</a>。</li>
+<li>抽样验证通过，不等于线路在全部 2ⁿ 个输入上都对。vqcc 的做法是“先在筛选集上验证，再在全域确认，把反例加回筛选集”。你会怎么把这个循环接到 <code>verify</code> 上？</li>
+<li>测量与条件门（HMR、<code>X q if b</code>）怎么在位切片里表示？提示：经典比特也是一个字，条件门是“按位与掩码”。</li>
+</ul>
+
+<nav class="pager"><span></span><a href="a2_reaction_depth.html">A2 下一题 →</a></nav>
+</main>
+<aside class="outline" aria-label="outline"><div class="ttl">本页内容</div>
+<a class="o2" href="#a1-1">题面速览</a>
+<a class="o2" href="#a1-2">直觉与类比</a>
+<a class="o2" href="#a1-3">图解：从样本到位切片，再到验证</a>
+<a class="o2" href="#a1-4">逐步演示</a>
+<a class="o2" href="#a1-5">易错点</a>
+<a class="o2" href="#a1-6">三级提示</a>
+<a class="o2" href="#a1-7">参考解</a>
+<a class="o2" href="#a1-8">面试官追问 &amp; 对照源码</a></aside>
+</div>
+<button class="theme-btn" type="button" id="theme-btn">◐ 主题</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>
+/* ai-infra-dev-skills · shared page behaviour. Pure DOM, no dependencies, works from file:// and in print. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var BODY = document.body || document.documentElement;
+  var KEY = (BODY.getAttribute && BODY.getAttribute("data-store")) || "aids";
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(KEY + ":" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(KEY + ":" + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var PRINT = /[?&]print\b/.test(location.search) || window.__PRINT__;
+  function each(sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); }
+
+  // ------------------------------------------------------------------ theme
+  function applyTheme(t) { if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); }
+  applyTheme(PRINT ? "light" : store.get("theme", null));
+  function initTheme() {
+    var b = document.getElementById("theme-btn"); if (!b) return;
+    b.addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme");
+      var dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(dark ? "light" : "dark"); store.set("theme", dark ? "light" : "dark");
+    });
+  }
+
+  // ------------------------------------------------------------------ flow diagrams (React-Flow style, static SVG)
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, x, y, s, cls, anchor) { var t = el("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "middle" }, parent); t.textContent = s; return t; }
+  function renderFlow(host, spec) {
+    var cfg = spec.cfg || {}, CW = cfg.cw || 200, RH = cfg.rh || 88, NW = cfg.nw || 160, PAD = 26;
+    var N = {}, maxX = 0, maxY = 0;
+    spec.nodes.forEach(function (n) {
+      var w = NW * n.w, h = n.s ? 52 : 38, x = PAD + n.c * CW, y = PAD + 14 + n.r * RH;
+      N[n.id] = { n: n, x: x, y: y, w: w, h: h, cx: x + w / 2, cy: y + h / 2 };
+      maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+    });
+    var groups = (spec.groups || []).map(function (g) {
+      var x0 = PAD + g.c0 * CW - 14, y0 = PAD + 14 + g.r0 * RH - 28, x1 = PAD + g.c1 * CW + NW + 14, y1 = PAD + 14 + g.r1 * RH + 52 + 14;
+      maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1); return { g: g, x0: x0, y0: y0, x1: x1, y1: y1 };
+    });
+    var W = maxX + PAD, H = maxY + PAD;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, role: "img", "aria-label": spec.title });
+    var uid = "f" + Math.random().toString(36).slice(2, 8);
+    var pat = el("pattern", { id: uid + "dot", width: 16, height: 16, patternUnits: "userSpaceOnUse" }, el("defs", {}, svg));
+    el("circle", { cx: 1, cy: 1, r: 1, "class": "f-bgdot" }, pat);
+    var bg = el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#" + uid + "dot)" }, svg);
+    groups.forEach(function (G) {
+      var gg = el("g", { "class": "f-grp" + (G.g.k ? " k-" + G.g.k : "") }, svg);
+      el("rect", { x: G.x0, y: G.y0, width: G.x1 - G.x0, height: G.y1 - G.y0, rx: 10 }, gg);
+      txt(gg, G.x0 + 10, G.y0 + 15, G.g.t, "", "start");
+    });
+    var edgeLayer = el("g", {}, svg), nodeLayer = el("g", {}, svg), topLayer = el("g", {}, svg);
+    function side(A, B) {
+      var dx = B.cx - A.cx, dy = B.cy - A.cy;
+      if (Math.abs(dx) >= Math.abs(dy) * 0.9) return dx >= 0 ? ["r", "l"] : ["l", "r"];
+      return dy >= 0 ? ["b", "t"] : ["t", "b"];
+    }
+    function port(P, s) { return s === "r" ? [P.x + P.w, P.cy] : s === "l" ? [P.x, P.cy] : s === "t" ? [P.cx, P.y] : [P.cx, P.y + P.h]; }
+    function dir(s) { return s === "r" ? [1, 0] : s === "l" ? [-1, 0] : s === "t" ? [0, -1] : [0, 1]; }
+    var nodeEdges = {};
+    spec.edges.forEach(function (e) {
+      var as = e.a.split(":"), bs = e.b.split(":"), A = N[as[0]], B = N[bs[0]];
+      var auto = side(A, B), sa = as[1] || auto[0], sb = bs[1] || auto[1];
+      var p0 = port(A, sa), p3 = port(B, sb), d0 = dir(sa), d3 = dir(sb);
+      var dist = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]), off = Math.max(36, Math.min(140, dist * 0.45));
+      if (sa === sb) off = Math.max(off, 60);
+      var p1 = [p0[0] + d0[0] * off, p0[1] + d0[1] * off], p2 = [p3[0] + d3[0] * (off + 6), p3[1] + d3[1] * (off + 6)];
+      var end = [p3[0] + d3[0] * 8, p3[1] + d3[1] * 8];
+      var k = e.k ? " k-" + e.k : "", eid = as[0] + ">" + bs[0];
+      var path = el("path", { d: "M" + p0 + " C" + p1 + " " + p2 + " " + end, "class": "f-e" + k + (e.anim ? " anim" : "") + (e.dash ? " dash" : ""), "data-edge": eid }, edgeLayer);
+      // arrowhead: tip on the target port, body outside the node, drawn above the nodes
+      var bx = p3[0] + d3[0] * 9, by = p3[1] + d3[1] * 9;
+      var ah = el("path", { d: "M" + p3 + " L" + (bx + d3[1] * 4.5) + "," + (by - d3[0] * 4.5) + " L" + (bx - d3[1] * 4.5) + "," + (by + d3[0] * 4.5) + " z", "class": "f-ah" + k, "data-edge": eid }, topLayer);
+      var items = [path, ah];
+      if (e.t) {
+        var t = 0.5, mx = Math.pow(1 - t, 3) * p0[0] + 3 * Math.pow(1 - t, 2) * t * p1[0] + 3 * (1 - t) * t * t * p2[0] + t * t * t * end[0];
+        var my = Math.pow(1 - t, 3) * p0[1] + 3 * Math.pow(1 - t, 2) * t * p1[1] + 3 * (1 - t) * t * t * p2[1] + t * t * t * end[1];
+        var lg = el("g", { "class": "f-el", "data-edge": eid }, topLayer);
+        var tw = 12; for (var ci = 0; ci < e.t.length; ci++) tw += e.t.charCodeAt(ci) > 0x2E7F ? 11.5 : 6.6; tw = Math.max(24, tw);
+        var horiz = (sa === "l" || sa === "r") && (sb === "l" || sb === "r");
+        var gap = horiz ? Math.abs(end[0] - p0[0]) : Math.abs(end[1] - p0[1]);
+        if (horiz && tw > gap - 6) my = Math.min(p0[1], end[1]) - 15;
+        else if (!horiz && sa !== sb && 20 > gap - 4) mx = Math.max(p0[0], end[0]) + tw / 2 + 8;
+        el("rect", { x: mx - tw / 2, y: my - 10, width: tw, height: 18, rx: 5 }, lg);
+        txt(lg, mx, my + 3.5, e.t, "");
+        items.push(lg);
+      }
+      [as[0], bs[0]].forEach(function (id) { (nodeEdges[id] = nodeEdges[id] || []).push({ items: items, other: id === as[0] ? bs[0] : as[0] }); });
+    });
+    var nodeEls = {};
+    spec.nodes.forEach(function (n) {
+      var P = N[n.id], g = el("g", { "class": "f-node" + (n.k ? " k-" + n.k : ""), "data-node": n.id }, nodeLayer);
+      el("rect", { x: P.x, y: P.y, width: P.w, height: P.h, rx: 9, "class": "f-box" }, g);
+      txt(g, P.cx, P.y + (n.s ? 21 : 23.5), n.t, "f-t");
+      if (n.s) txt(g, P.cx, P.y + 39, n.s, "f-s");
+      [[P.x, P.cy], [P.x + P.w, P.cy], [P.cx, P.y], [P.cx, P.y + P.h]].forEach(function (h) { el("circle", { cx: h[0], cy: h[1], r: 2.6, "class": "f-handle" }, g); });
+      nodeEls[n.id] = g;
+      g.addEventListener("mouseenter", function () {
+        if (svg.classList.contains("f-step")) return;
+        svg.classList.add("f-on"); g.classList.add("hl");
+        (nodeEdges[n.id] || []).forEach(function (c) { c.items.forEach(function (x) { x.classList.add("hl"); }); nodeEls[c.other].classList.add("hl"); });
+      });
+      g.addEventListener("mouseleave", function () {
+        if (svg.classList.contains("f-step")) return;
+        svg.classList.remove("f-on"); each(".hl", function (x) { x.classList.remove("hl"); }, svg);
+      });
+    });
+    host.appendChild(svg);
+    try {   // grow the canvas to whatever was drawn (loop edges can swing outside the grid)
+      var bb = svg.getBBox(), x0 = Math.min(0, bb.x - 12), y0 = Math.min(0, bb.y - 12);
+      var x1 = Math.max(W, bb.x + bb.width + 12), y1 = Math.max(H, bb.y + bb.height + 12);
+      svg.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0)); svg.setAttribute("width", x1 - x0);
+      bg.setAttribute("x", x0); bg.setAttribute("y", y0); bg.setAttribute("width", x1 - x0); bg.setAttribute("height", y1 - y0);
+    } catch (err) {}
+  }
+  function initFlows() {
+    each(".flow-body[data-flow]", function (h) {
+      try { renderFlow(h, JSON.parse(h.getAttribute("data-flow"))); } catch (e) { h.textContent = "diagram error: " + e; }
+    });
+  }
+
+  // ------------------------------------------------------------------ steppers (with flow highlighting + autoplay)
+  function initStepper(root) {
+    var steps = Array.prototype.slice.call(root.querySelectorAll(":scope > .st-body > .step"));
+    if (!steps.length) return;
+    root.classList.add("js");
+    var count = root.querySelector(".st-count"), prev = root.querySelector(".st-prev"), next = root.querySelector(".st-next");
+    var play = root.querySelector(".st-play"), dotsBox = root.querySelector(".st-dots"), dia = root.querySelector(".st-diagram");
+    var seen = {}, cur = 0, timer = null;
+    var dots = steps.map(function (s, i) {
+      var b = document.createElement("button"); b.className = "st-dot"; b.type = "button"; b.textContent = String(i + 1);
+      b.title = (s.querySelector(".step-title") || {}).textContent || "";
+      b.addEventListener("click", function () { stop(); show(i); }); dotsBox.appendChild(b); return b;
+    });
+    function show(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i)); seen[cur] = true;
+      steps.forEach(function (s, j) { s.classList.toggle("active", j === cur); });
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === cur); d.classList.toggle("seen", !!seen[j]); });
+      count.textContent = (cur + 1) + " / " + steps.length; prev.disabled = cur === 0; next.disabled = cur === steps.length - 1;
+      if (!dia) return;
+      var hl = (steps[cur].getAttribute("data-hl") || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      each("svg", function (svg) { svg.classList.toggle("f-step", hl.length > 0); }, dia);
+      each("[data-node]", function (n) { n.classList.toggle("hl", hl.indexOf(n.getAttribute("data-node")) >= 0); }, dia);
+      each("[data-edge]", function (e) { var ab = e.getAttribute("data-edge").split(">"); e.classList.toggle("hl", hl.indexOf(ab[0]) >= 0 && hl.indexOf(ab[1]) >= 0); }, dia);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; play.textContent = play.getAttribute("data-play"); } }
+    play.addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      if (cur === steps.length - 1) show(0);
+      play.textContent = play.getAttribute("data-pause");
+      timer = setInterval(function () { if (cur >= steps.length - 1) stop(); else show(cur + 1); }, 2600);
+    });
+    prev.addEventListener("click", function () { stop(); show(cur - 1); });
+    next.addEventListener("click", function () { stop(); show(cur + 1); });
+    root.setAttribute("tabindex", "0");
+    root.addEventListener("keydown", function (e) {
+      if (e.target !== root) return;
+      if (e.key === "ArrowRight") { stop(); show(cur + 1); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { stop(); show(cur - 1); e.preventDefault(); }
+    });
+    show(0);
+  }
+
+  // ------------------------------------------------------------------ tabs, copy, scroll-spy, progress
+  function initTabs() {
+    each(".tabs", function (t) {
+      var btns = t.querySelectorAll(":scope > .tab-heads > .tab-btn"), panes = t.querySelectorAll(":scope > .tab-pane");
+      Array.prototype.forEach.call(btns, function (b, i) {
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(btns, function (x, j) { x.classList.toggle("on", i === j); });
+          Array.prototype.forEach.call(panes, function (x, j) { x.classList.toggle("on", i === j); });
+        });
+      });
+    });
+  }
+  function initCopy() {
+    each(".codebox .copy", function (b) {
+      b.addEventListener("click", function () {
+        var code = b.closest(".codebox").querySelector("code").innerText, label = b.textContent;
+        var done = function () { b.textContent = BODY.getAttribute("data-copied") || "✓"; setTimeout(function () { b.textContent = label; }, 1200); };
+        if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () {}); else done();
+      });
+    });
+  }
+  function initSpy() {
+    var links = Array.prototype.slice.call(document.querySelectorAll(".sidebar a[href^='#'], .outline a[href^='#']"));
+    if (!links.length) return;
+    var targets = links.map(function (a) { return document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))); });
+    function onScroll() {
+      var best = -1;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 130) best = i; });
+      var id = best >= 0 && targets[best] ? targets[best].id : null;
+      links.forEach(function (a) { a.classList.toggle("cur", !!id && a.getAttribute("href") === "#" + id); });
+    }
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  }
+  function initProgress() {
+    var done = store.get("done", {}) || {};
+    var box = document.getElementById("done-box");
+    if (box) {
+      var id = box.getAttribute("data-id"); box.checked = !!done[id];
+      box.addEventListener("change", function () { var d = store.get("done", {}) || {}; if (box.checked) d[id] = true; else delete d[id]; store.set("done", d); });
+    }
+    each(".sidebar a[data-id]", function (a) { a.classList.toggle("done", !!done[a.getAttribute("data-id")]); });
+    var cards = document.querySelectorAll(".card[data-id]");
+    if (!cards.length) return;
+    function refresh() {
+      var d = store.get("done", {}) || {}, n = 0, mins = 0, total = 0;
+      Array.prototype.forEach.call(cards, function (c) {
+        var m = +c.getAttribute("data-min") || 0, on = !!d[c.getAttribute("data-id")]; total += m;
+        c.classList.toggle("done", on); var cb = c.querySelector("input.chk"); if (cb) cb.checked = on;
+        if (on) { n += 1; mins += m; }
+      });
+      var bar = document.getElementById("prog-bar"), t = document.getElementById("prog-text");
+      if (bar) bar.style.width = (100 * n / cards.length).toFixed(1) + "%";
+      if (t) t.textContent = (t.getAttribute("data-fmt") || "{n} / {N} · {m} / {M} min")
+        .replace("{n}", n).replace("{N}", cards.length).replace("{m}", mins).replace("{M}", total);
+    }
+    each("input.chk", function (cb) {
+      cb.addEventListener("click", function (e) { e.stopPropagation(); });
+      cb.addEventListener("change", function () {
+        var d = store.get("done", {}) || {}, id = cb.closest(".card").getAttribute("data-id");
+        if (cb.checked) d[id] = true; else delete d[id]; store.set("done", d); refresh();
+      });
+    });
+    refresh();
+  }
+
+  function boot() {
+    initTheme(); initFlows(); each(".stepper", initStepper); initTabs(); initCopy(); initSpy(); initProgress();
+    if (window.hljs) each("pre code[class*='language-']", function (c) { try { window.hljs.highlightElement(c); } catch (e) {} });
+    if (PRINT) each("details", function (d) { d.open = true; });
+    document.documentElement.setAttribute("data-ready", "1");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+</script>
+</body>
+</html>

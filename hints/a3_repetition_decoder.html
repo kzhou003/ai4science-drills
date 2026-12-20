@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A3 · 重复码的带权最小匹配解码与逻辑错误率</title>
+
+<style>
+/* ai-infra-dev-skills · shared page styles (reports, knowledge pages, hint pages). No dependencies. */
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --surface-2: #f0eee8; --border: #dedad0;
+  --text: #22211e; --muted: #6b675e; --accent: #2f6fdb; --accent-soft: #e3ecfb;
+  --code-bg: #f3f1ea; --hl: #ffb020; --hl-soft: #fff1d6;
+  --l1: #2e8b57; --l1-soft: #e4f3ea; --l2: #b7791f; --l2-soft: #fbf0dc; --l3: #c0392b; --l3-soft: #fbe5e2;
+  --ok: #2e8b57; --bad: #c0392b; --warn: #b7791f; --idea: #7a4fc4;
+  --tk-kw: #8a3ab9; --tk-str: #2f7d32; --tk-num: #b5541c; --tk-com: #8a867c; --tk-fn: #2457b8; --tk-type: #0f7b8a;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04); --radius: 10px;
+  --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei",
+          system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  --left: 268px; --right: 220px; color-scheme: light;
+  /* diagram palette */
+  --f-dot: #d9d5cb; --f-acc: #2f6fdb; --f-acc-bg: #e3ecfb; --f-warn: #b7791f; --f-warn-bg: #fbf0dc; --f-pass: #2e8b57;
+  --f-pass-bg: #e4f3ea; --f-vio: #7a4fc4; --f-vio-bg: #efe8fb; --f-teal: #0f7b8a; --f-teal-bg: #e0f2f4;
+  --f-todo: #c0392b; --f-todo-bg: #fbe5e2;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17181b; --surface: #1f2125; --surface-2: #26282d; --border: #363a41; --text: #e6e4df; --muted: #a19d94;
+  --accent: #7aa7ff; --accent-soft: #23314d; --code-bg: #1b1d21; --hl: #ffc14d; --hl-soft: #3a2f14;
+  --l1: #5cc98b; --l1-soft: #1d3327; --l2: #e6b25c; --l2-soft: #3a2f1b; --l3: #f08070; --l3-soft: #3d2320;
+  --ok: #5cc98b; --bad: #f08070; --warn: #e6b25c; --idea: #b79cf0;
+  --tk-kw: #d19ef0; --tk-str: #8fd18f; --tk-num: #f0a35e; --tk-com: #7f7b73; --tk-fn: #8cb4ff; --tk-type: #5cc9d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  --f-dot: #30333a; --f-acc: #7aa7ff; --f-acc-bg: #23314d; --f-warn: #e6b25c; --f-warn-bg: #3a2f1b; --f-pass: #5cc98b;
+  --f-pass-bg: #1d3327; --f-vio: #b79cf0; --f-vio-bg: #2c2440; --f-teal: #5cc9d6; --f-teal-bg: #163238;
+  --f-todo: #f08070; --f-todo-bg: #3d2320; } }
+:root[data-theme="dark"] {
+  --bg: #17181b; --surface: #1f2125; --surface-2: #26282d; --border: #363a41; --text: #e6e4df; --muted: #a19d94;
+  --accent: #7aa7ff; --accent-soft: #23314d; --code-bg: #1b1d21; --hl: #ffc14d; --hl-soft: #3a2f14;
+  --l1: #5cc98b; --l1-soft: #1d3327; --l2: #e6b25c; --l2-soft: #3a2f1b; --l3: #f08070; --l3-soft: #3d2320;
+  --ok: #5cc98b; --bad: #f08070; --warn: #e6b25c; --idea: #b79cf0;
+  --tk-kw: #d19ef0; --tk-str: #8fd18f; --tk-num: #f0a35e; --tk-com: #7f7b73; --tk-fn: #8cb4ff; --tk-type: #5cc9d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  --f-dot: #30333a; --f-acc: #7aa7ff; --f-acc-bg: #23314d; --f-warn: #e6b25c; --f-warn-bg: #3a2f1b; --f-pass: #5cc98b;
+  --f-pass-bg: #1d3327; --f-vio: #b79cf0; --f-vio-bg: #2c2440; --f-teal: #5cc9d6; --f-teal-bg: #163238;
+  --f-todo: #f08070; --f-todo-bg: #3d2320; }
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.78 var(--font); overflow-x: hidden; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px;
+  padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; line-height: 1.5; }
+.btn:hover:not(:disabled) { border-color: var(--accent); } .btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- layout: left nav · content · right outline (code-wiki style) ---------- */
+.layout { display: grid; grid-template-columns: var(--left) minmax(0, 1fr); }
+.layout.has-right { grid-template-columns: var(--left) minmax(0, 1fr) var(--right); }
+.sidebar, .outline { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; scrollbar-width: thin; }
+.sidebar { border-right: 1px solid var(--border); padding: 18px 10px 40px 16px; font-size: 13.2px; }
+.sidebar .brand { display: block; font-weight: 800; font-size: 15px; margin: 0 0 12px 6px; color: var(--text); }
+.sidebar a { display: block; padding: 2px 8px; border-radius: 6px; color: var(--text); line-height: 1.5; }
+.sidebar a:hover, .outline a:hover { background: var(--surface-2); text-decoration: none; }
+.sidebar .nav-group { margin: 14px 0 2px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.sidebar a.nav-l2 { font-weight: 650; margin-top: 6px; }
+.sidebar a.nav-l3 { padding-left: 20px; color: var(--muted); font-size: 12.6px; }
+.sidebar a.cur, .outline a.cur { background: var(--accent-soft); color: var(--accent); }
+.sidebar a .nid { font: 700 12px var(--mono); color: var(--accent); margin-right: 6px; }
+.sidebar a.done .nid::after { content: " ✓"; color: var(--ok); }
+.outline { border-left: 1px solid var(--border); padding: 22px 12px 40px; font-size: 12.6px; }
+.outline .ttl { font-weight: 700; color: var(--muted); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px 6px; }
+.outline a { display: block; padding: 2px 6px; border-radius: 6px; color: var(--muted); line-height: 1.45; }
+.outline a.o3 { padding-left: 16px; }
+main { max-width: 940px; padding: 28px 40px 90px; min-width: 0; }
+.cover { padding: 30px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.cover .kicker { font: 700 12px var(--mono); letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+.cover h1 { font-size: 33px; line-height: 1.25; margin: 10px 0 10px; letter-spacing: -.01em; }
+.cover .lede { color: var(--muted); margin: 6px 0; font-size: 16px; }
+.cover .meta { font: 12.5px var(--mono); color: var(--muted); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin: 48px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.theme-btn { position: fixed; right: 16px; bottom: 16px; z-index: 20; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); border-radius: 999px; padding: 6px 12px; font: 13px var(--font); cursor: pointer; box-shadow: var(--shadow); }
+
+/* ---------- typography ---------- */
+h2 { font-size: 25px; margin: 60px 0 12px; padding-top: 10px; border-top: 2px solid var(--text); letter-spacing: -.01em; }
+h3 { font-size: 19px; margin: 34px 0 8px; } h4 { font-size: 16px; margin: 22px 0 6px; }
+p, li { text-wrap: pretty; }
+code { font: 0.88em var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 12.8px; overflow-wrap: normal; }
+a.src { font: 0.86em var(--mono); background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+a.src::after { content: " ↗"; font-size: .85em; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); }
+th, td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: var(--surface-2); font-weight: 650; }
+th:first-child, td:first-child { min-width: 5.5em; }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--border); color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+
+/* ---------- callouts ---------- */
+.callout { margin: 16px 0; padding: 10px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; }
+.callout > :first-child { margin-top: 4px; } .callout > :last-child { margin-bottom: 4px; }
+.callout-title { font-weight: 700; margin-bottom: 2px; }
+.callout.key, .callout.info { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.callout.key > .callout-title, .callout.info > .callout-title { color: var(--accent); }
+.callout.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
+.callout.warn > .callout-title { color: var(--warn); }
+.callout.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.callout.idea { border-left-color: var(--idea); background: color-mix(in srgb, var(--idea) 7%, var(--surface)); }
+.callout.idea > .callout-title { color: var(--idea); }
+.callout.analogy { border-left-color: #d9822b; background: color-mix(in srgb, #d9822b 7%, var(--surface)); }
+.callout.analogy > .callout-title { color: #b8691c; }
+
+/* ---------- hints / answers / solutions ---------- */
+details.hint, details.solution { margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+details.hint > summary, details.solution > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-weight: 650; border-radius: var(--radius); }
+details > summary::-webkit-details-marker { display: none; }
+details.hint > summary::after, details.solution > summary::after { content: "▸"; margin-left: auto; color: var(--muted); }
+details[open].hint > summary::after, details[open].solution > summary::after { content: "▾"; }
+details[open].hint > summary, details[open].solution > summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+details.hint > .body, details.solution > .body { padding: 6px 16px 14px; }
+.lvl { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12px; font-weight: 700; color: #fff; }
+details.hint.l1 > summary { background: var(--l1-soft); } details.hint.l1 .lvl { background: var(--l1); }
+details.hint.l2 > summary { background: var(--l2-soft); } details.hint.l2 .lvl { background: var(--l2); }
+details.hint.l3 > summary { background: var(--l3-soft); } details.hint.l3 .lvl { background: var(--l3); }
+details.solution > summary { background: var(--l3-soft); } details.solution .lvl { background: var(--l3); }
+.spoiler-note { font-size: 12px; color: var(--muted); font-weight: 400; }
+details.answer { margin: 10px 0; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface); }
+details.answer > summary { cursor: pointer; padding: 6px 12px; color: var(--accent); font-size: 14px; }
+details.answer > .body { padding: 2px 14px 10px; }
+
+/* ---------- code boxes ---------- */
+.codebox { margin: 14px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--code-bg); }
+.code-head { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.code-head .path { font-family: var(--mono); font-weight: 600; } .code-head .btn { margin-left: auto; padding: 1px 8px; font-size: 12px; }
+.codebox pre { margin: 0; border: 0; border-radius: 0; max-height: 560px; }
+.hljs-keyword, .hljs-built_in { color: var(--tk-kw); } .hljs-string { color: var(--tk-str); } .hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; } .hljs-title, .hljs-title.function_ { color: var(--tk-fn); }
+.hljs-type, .hljs-class .hljs-title { color: var(--tk-type); } .hljs-meta { color: var(--warn); }
+
+/* ---------- stepper (step-through animation) ---------- */
+.stepper { margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.stepper > .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.stepper .st-title { font-weight: 650; } .stepper .st-count { color: var(--muted); font: 13px var(--mono); }
+.stepper .st-ctrl { margin-left: auto; display: flex; gap: 6px; }
+.stepper .st-dots { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; }
+.stepper .st-dot { width: 26px; height: 22px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 11px var(--mono); cursor: pointer; padding: 0; }
+.stepper .st-dot.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stepper .st-dot.seen:not(.on) { border-color: var(--accent); color: var(--accent); }
+.stepper .st-diagram { padding: 10px 12px 0; } .stepper .st-diagram figure.flow { margin: 0; box-shadow: none; }
+.stepper .step { padding: 8px 16px 12px; }
+.stepper .step > .step-title { font-weight: 650; margin: 4px 0 6px; color: var(--accent); }
+.stepper.js .step { display: none; } .stepper.js .step.active { display: block; animation: fadein .22s ease; }
+.stepper:not(.js) .step + .step { border-top: 1px dashed var(--border); }
+@keyframes fadein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ---------- tabs ---------- */
+.tabs { margin: 14px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.tab-heads { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius) var(--radius) 0 0; }
+.tab-btn { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 8px 8px 0 0; font: inherit; font-size: 13.5px; cursor: pointer; }
+.tab-btn.on { background: var(--surface); border-color: var(--border); color: var(--text); font-weight: 650; margin-bottom: -1px; }
+.tab-pane { display: none; padding: 4px 16px 10px; } .tab-pane.on { display: block; }
+
+/* ---------- cells ---------- */
+.cells { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+.cell { display: inline-block; min-width: 24px; padding: 0 5px; text-align: center; border: 1px solid var(--border); border-radius: 5px; font: 12px/20px var(--mono); background: var(--surface); }
+.cell.t { background: var(--f-acc-bg); border-color: var(--f-acc); } .cell.h { background: var(--f-vio-bg); border-color: var(--f-vio); }
+.cell.w { background: var(--f-teal-bg); border-color: var(--f-teal); } .cell.on { background: var(--hl-soft); border-color: var(--hl); font-weight: 700; }
+.cell.off { opacity: .45; } .cell.bad { background: var(--l3-soft); border-color: var(--bad); color: var(--bad); }
+.cell.ok { background: var(--l1-soft); border-color: var(--ok); color: var(--ok); } .cell.gap { border-style: dashed; }
+
+/* ---------- hub cards / progress ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 8px; }
+.card { display: block; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; color: var(--text); box-shadow: var(--shadow); }
+.card:hover { border-color: var(--accent); text-decoration: none; }
+.card .cid { font: 700 12.5px var(--mono); color: var(--accent); } .card .cmeta { color: var(--muted); font-size: 12px; }
+.card .ctitle { font-weight: 650; margin: 2px 0 6px; line-height: 1.45; }
+.card .clinks { font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.card.done { border-color: var(--ok); } .card.done .cid::after { content: " ✓"; color: var(--ok); }
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 8px 0 4px; }
+.progress > div { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.done-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
+
+/* ---------- React-Flow-style diagrams ---------- */
+figure.flow { margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.flow-head { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; font-weight: 700; font-size: 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.flow-hint { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.flow-body { overflow-x: auto; }
+.flow-body svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: var(--font); }
+figure.flow figcaption { padding: 7px 12px 9px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.f-bgdot { fill: var(--f-dot); }
+.f-node rect.f-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.3; filter: drop-shadow(0 1px 1.5px rgba(10,20,40,.10)); transition: stroke-width .15s, opacity .2s; }
+.f-node text.f-t { fill: var(--text); font-size: 13px; font-weight: 650; }
+.f-node text.f-s { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.f-node .f-handle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; }
+.f-node.k-acc rect.f-box { fill: var(--f-acc-bg); stroke: var(--f-acc); } .f-node.k-warn rect.f-box { fill: var(--f-warn-bg); stroke: var(--f-warn); }
+.f-node.k-pass rect.f-box { fill: var(--f-pass-bg); stroke: var(--f-pass); } .f-node.k-vio rect.f-box { fill: var(--f-vio-bg); stroke: var(--f-vio); }
+.f-node.k-teal rect.f-box { fill: var(--f-teal-bg); stroke: var(--f-teal); } .f-node.k-todo rect.f-box { fill: var(--f-todo-bg); stroke: var(--f-todo); }
+.f-node.k-dark rect.f-box { fill: var(--text); stroke: var(--text); } .f-node.k-dark text { fill: var(--bg) !important; }
+.f-node.k-ghost rect.f-box { fill: none; stroke-dasharray: 4 3; }
+.f-grp rect { fill: none; stroke: var(--border); stroke-width: 1.4; stroke-dasharray: 6 4; }
+.f-grp text { fill: var(--muted); font-size: 11.5px; font-family: var(--mono); }
+.f-grp.k-acc rect { fill: var(--f-acc-bg); fill-opacity: .35; stroke: var(--f-acc); } .f-grp.k-warn rect { fill: var(--f-warn-bg); fill-opacity: .45; stroke: var(--f-warn); }
+.f-grp.k-pass rect { fill: var(--f-pass-bg); fill-opacity: .45; stroke: var(--f-pass); } .f-grp.k-vio rect { fill: var(--f-vio-bg); fill-opacity: .45; stroke: var(--f-vio); }
+.f-grp.k-teal rect { fill: var(--f-teal-bg); fill-opacity: .45; stroke: var(--f-teal); } .f-grp.k-todo rect { fill: var(--f-todo-bg); fill-opacity: .45; stroke: var(--f-todo); }
+.f-e { fill: none; stroke: var(--muted); stroke-width: 1.6; transition: opacity .2s; }
+.f-e.k-acc { stroke: var(--f-acc); } .f-e.k-warn { stroke: var(--f-warn); } .f-e.k-pass { stroke: var(--f-pass); }
+.f-e.k-vio { stroke: var(--f-vio); } .f-e.k-teal { stroke: var(--f-teal); } .f-e.k-todo { stroke: var(--f-todo); }
+.f-ah { fill: var(--muted); transition: opacity .2s; } .f-ah.k-acc { fill: var(--f-acc); } .f-ah.k-warn { fill: var(--f-warn); } .f-ah.k-pass { fill: var(--f-pass); }
+.f-ah.k-vio { fill: var(--f-vio); } .f-ah.k-teal { fill: var(--f-teal); } .f-ah.k-todo { fill: var(--f-todo); }
+.f-e.dash { stroke-dasharray: 5 4; }
+.f-e.anim, .st-diagram svg.f-step .f-e.hl { stroke-dasharray: 6 4; animation: fdash .9s linear infinite; }
+@keyframes fdash { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .f-e.anim, .st-diagram svg.f-step .f-e.hl { animation: none; } }
+.f-el rect { fill: var(--surface); stroke: var(--border); } .f-el text { fill: var(--text); font-size: 11px; font-family: var(--mono); }
+svg.f-on .f-e:not(.hl), svg.f-on .f-el:not(.hl), svg.f-on .f-ah:not(.hl), svg.f-step .f-e:not(.hl), svg.f-step .f-ah:not(.hl), svg.f-step .f-el:not(.hl) { opacity: .15; }
+svg.f-on .f-node:not(.hl), svg.f-step .f-node:not(.hl) { opacity: .35; }
+svg .f-node.hl rect.f-box { stroke-width: 2.6; }
+svg.f-step .f-node.hl rect.f-box { stroke: var(--hl); stroke-width: 3; }
+
+/* ---------- responsive / print ---------- */
+@media (max-width: 1180px) { .layout.has-right { grid-template-columns: var(--left) minmax(0, 1fr); } .outline { display: none; } }
+@media (max-width: 900px) {
+  .layout, .layout.has-right { display: block; } .sidebar, .outline { display: none; }
+  main { padding: 16px 16px 80px; } .cover h1 { font-size: 26px; } h2 { font-size: 22px; }
+}
+@media print {
+  .sidebar, .outline, .theme-btn, .flow-hint, .st-ctrl, .st-dots, .pager, .code-head .btn, .done-row, .progress, #prog-text { display: none !important; }
+  .layout, .layout.has-right { display: block; } main { max-width: none; padding: 0; }
+  body { font-size: 12.5px; background: #fff; }
+  h2 { break-before: page; margin-top: 0; } h3, h4 { break-after: avoid; }
+  .page-break { break-before: page; }
+  figure.flow, .callout, table, .stepper .step, details.answer { break-inside: avoid; }
+  .codebox pre { max-height: none !important; overflow: visible !important; white-space: pre-wrap; word-break: break-all; }
+  .stepper.js .step { display: block !important; border-top: 1px dashed var(--border); }
+  a.src::after { content: ""; }
+  .f-e.anim { animation: none; }
+}
+
+</style>
+</head>
+<body data-store="ai4science-drills" data-copied="已复制">
+<div class="layout has-right">
+<nav class="sidebar" aria-label="nav"><a class="brand" href="../index.html">AI4Science drills</a>
+<div class="nav-group">领域知识</div>
+<a class="nav-l3" href="../knowledge/overview.html">总览：AI4Science 里的系统工程</a>
+<a class="nav-l3" href="../knowledge/quantum.html">量子编译与纠错：工程师需要知道的部分</a>
+<a class="nav-l3" href="../knowledge/simulation.html">科学模型推理：原子势模拟与结构预测</a>
+<a class="nav-l3" href="../knowledge/verifiers.html">验证器驱动的后训练与搜索</a>
+<div class="nav-group">Track A · 量子编译与纠错</div>
+<a class="nav-l3" data-id="A1" href="../hints/a1_bitsliced_sim.html"><span class="nid">A1</span>位切片可逆线路模拟与等价验证</a>
+<a class="nav-l3" data-id="A2" href="../hints/a2_reaction_depth.html"><span class="nid">A2</span>流式 reaction depth 与 Toffoli 计数</a>
+<a class="nav-l3 cur" data-id="A3" href="../hints/a3_repetition_decoder.html"><span class="nid">A3</span>重复码的带权最小匹配解码与逻辑错误率</a>
+<div class="nav-group">Track B · 原子势与批量模拟</div>
+<a class="nav-l3" data-id="B1" href="../hints/b1_cell_list.html"><span class="nid">B1</span>周期边界的 linked-cell 邻居表（多体系 batch）</a>
+<a class="nav-l3" data-id="B2" href="../hints/b2_mole_grouped.html"><span class="nid">B2</span>MoLE 线性层：从逐体系循环到分组批量</a>
+<a class="nav-l3" data-id="B3" href="../hints/b3_inflight_batcher.html"><span class="nid">B3</span>显存估计、装箱与 in-flight 批调度</a>
+<div class="nav-group">Track C · 结构模型推理服务</div>
+<a class="nav-l3" data-id="C1" href="../hints/c1_tri_mul_chunk.html"><span class="nid">C1</span>三角乘法更新：分块计算与 chunk size 调优</a>
+<a class="nav-l3" data-id="C2" href="../hints/c2_length_bucket_planner.html"><span class="nid">C2</span>显存模型、长度分桶与 OOM 二分重试</a>
+<a class="nav-l3" data-id="C3" href="../hints/c3_msa_gpu_pipeline.html"><span class="nid">C3</span>MSA 预计算与 GPU 推理解耦的流水线模拟</a>
+<div class="nav-group">Track D · 验证器驱动的后训练与搜索</div>
+<a class="nav-l3" data-id="D1" href="../hints/d1_verifier_rewards.html"><span class="nid">D1</span>验证器池、结果缓存与 GRPO 优势</a>
+<a class="nav-l3" data-id="D2" href="../hints/d2_map_elites_db.html"><span class="nid">D2</span>MAP-Elites 程序库：岛屿、精英替换、迁移</a>
+<a class="nav-l3" data-id="D3" href="../hints/d3_trial_queue.html"><span class="nid">D3</span>Agent 评测：并发、重试策略与 pass@k</a></nav>
+<main>
+<header class="cover"><div class="kicker">A3 · Track A · 量子编译与纠错 · 55 分钟 · 中</div><h1>A3 · 重复码的带权最小匹配解码与逻辑错误率</h1><p class="lede">在最简单的纠错码上写一个带权最小匹配解码器，并用蒙特卡洛看到“码越长、逻辑错误越少”——PyMatching 和 Riverlane 的实时解码器做的就是这件事的一般图版本。</p><p class="small">文件: <a href="https://github.com/kzhou003/ai4science-drills/blob/main/mine/a3_repetition_decoder.py"><code>mine/a3_repetition_decoder.py</code></a> <span class="muted small">你的代码</span> · <a href="https://github.com/kzhou003/ai4science-drills/blob/main/tests/test_a3_repetition_decoder.py"><code>tests/test_a3_repetition_decoder.py</code></a> <span class="muted small">测试</span> · <a href="https://github.com/kzhou003/ai4science-drills/blob/main/solutions/a3_repetition_decoder.py"><code>solutions/a3_repetition_decoder.py</code></a> <span class="muted small">参考解</span></p><label class="done-row"><input type="checkbox" id="done-box" data-id="A3"> 我已完成这道题</label></header>
+<h2 id="a3-1">题面速览</h2>
+<ul>
+<li><strong>在系统中的位置</strong>：量子纠错每一轮都要把 syndrome 翻译成修正。PyMatching 的 <a class="src" href="https://github.com/oscarhiggott/PyMatching/blob/6f63b2b9474ba0fa7e511fe52bffdce858a06984/src/pymatching/matching.py#L218">Matching.decode</a> 在一般的匹配图上做最小权完美匹配（MWPM），边界用 <a class="src" href="https://github.com/oscarhiggott/PyMatching/blob/6f63b2b9474ba0fa7e511fe52bffdce858a06984/src/pymatching/matching.py#L758">add_boundary_edge</a> 表示。</li>
+<li><strong>你要实现</strong>：<code>syndrome</code>、<code>matching_cost</code>、<code>decode</code>、<code>logical_error_rate</code>。<code>edge_weights</code> 已经给出。</li>
+<li><strong>难点在这几条规则</strong>：
+<ol>
+<li>缺陷可以两两配对，也可以各自连到左/右边界。</li>
+<li>在一条线上，最优匹配只需要考虑“和相邻缺陷配对”或“连边界”——可以用动态规划。</li>
+<li>边权是 log((1−p)/p)：越可能出错的比特越便宜。</li>
+<li>平局规则固定：配对 &gt; 左边界 &gt; 右边界。</li>
+</ol>
+</li>
+</ul>
+<p><strong>验收要点</strong>：syndrome 定义 · 无缺陷 · 单个错误被纠正 · 配对优于两个边界 · 均匀权重下平局取左 · 非均匀权重改变选择 · 300 个随机例子与暴力最小权一致 · 蒙特卡洛可复现 · 码长增加时逻辑错误率下降 · 与参考数值一致。</p>
+<h2 id="a3-2">直觉与类比</h2>
+
+<div class="callout analogy"><div class="callout-title">类比 · 一排路灯的巡检记录</div><p>一排路灯，每两盏之间有一个“比较器”，两盏状态不同时亮红灯（缺陷）。坏掉的路灯一段一段地出现，红灯只出现在坏段的两端。巡检员看到红灯，要猜“哪一段坏了”：把两个红灯之间的路灯全修一遍，或者把一个红灯一直修到路的尽头（边界）。修每盏灯的成本不同（越容易坏的越便宜，因为“它坏了”更可信）。最小总成本的方案就是最可能的错误。</p>
+</div>
+<h2 id="a3-3">图解：匹配图是一条线</h2>
+
+<figure class="flow"><div class="flow-head">n = 7 个数据比特、6 个校验<span class="flow-hint">悬停节点查看连接</span></div><div class="flow-body" data-flow="{&quot;title&quot;: &quot;n = 7 个数据比特、6 个校验&quot;, &quot;nodes&quot;: [{&quot;id&quot;: &quot;L&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;左边界&quot;, &quot;s&quot;: &quot;边界&quot;, &quot;k&quot;: &quot;dark&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;c0&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;校验 0&quot;, &quot;s&quot;: &quot;缺陷&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;c1&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;校验 1&quot;, &quot;s&quot;: &quot;—&quot;, &quot;k&quot;: &quot;ghost&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;c2&quot;, &quot;c&quot;: 3.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;校验 2&quot;, &quot;s&quot;: &quot;缺陷&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;c3&quot;, &quot;c&quot;: 4.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;校验 3&quot;, &quot;s&quot;: &quot;—&quot;, &quot;k&quot;: &quot;ghost&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;c4&quot;, &quot;c&quot;: 5.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;校验 4&quot;, &quot;s&quot;: &quot;—&quot;, &quot;k&quot;: &quot;ghost&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;c5&quot;, &quot;c&quot;: 6.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;校验 5&quot;, &quot;s&quot;: &quot;缺陷&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;R&quot;, &quot;c&quot;: 7.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;右边界&quot;, &quot;s&quot;: &quot;边界&quot;, &quot;k&quot;: &quot;dark&quot;, &quot;w&quot;: 1.0}], &quot;edges&quot;: [{&quot;a&quot;: &quot;L&quot;, &quot;b&quot;: &quot;c0&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;c0&quot;, &quot;b&quot;: &quot;c1&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;c1&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;c2&quot;, &quot;b&quot;: &quot;c3&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;c3&quot;, &quot;b&quot;: &quot;c4&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;c4&quot;, &quot;b&quot;: &quot;c5&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;c5&quot;, &quot;b&quot;: &quot;R&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}], &quot;groups&quot;: [], &quot;cfg&quot;: {&quot;cw&quot;: 112.0, &quot;rh&quot;: 96.0, &quot;nw&quot;: 76.0}}"></div><figcaption>每条边就是一个数据比特：L→c0 是比特 0，c0→c1 是比特 1……c5→R 是比特 6。错误 [0,1,1,0,0,0,1] 产生的缺陷在校验 0、2、5。</figcaption></figure>
+<h2 id="a3-4">逐步演示</h2>
+
+<div class="stepper"><div class="st-head"><span class="st-title">▶ 错误 [0,1,1,0,0,0,1]，p = 0.1（每条边权 2.197）</span><span class="st-count"></span><span class="st-ctrl"><button type="button" class="btn st-play" data-play="▶ 自动播放" data-pause="❚❚ 暂停">▶ 自动播放</button><button type="button" class="btn st-prev">← 上一步</button><button type="button" class="btn primary st-next">下一步 →</button></span></div><div class="st-dots"></div><div class="st-diagram"><figure class="flow"><div class="flow-body" data-flow="{&quot;title&quot;: &quot;&quot;, &quot;nodes&quot;: [{&quot;id&quot;: &quot;d0&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;缺陷 @0&quot;, &quot;s&quot;: &quot;校验 0&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;d2&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;缺陷 @2&quot;, &quot;s&quot;: &quot;校验 2&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;d5&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;缺陷 @5&quot;, &quot;s&quot;: &quot;校验 5&quot;, &quot;k&quot;: &quot;todo&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;R&quot;, &quot;c&quot;: 3.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;右边界&quot;, &quot;s&quot;: &quot;边界&quot;, &quot;k&quot;: &quot;dark&quot;, &quot;w&quot;: 1.0}], &quot;edges&quot;: [{&quot;a&quot;: &quot;d0&quot;, &quot;b&quot;: &quot;d2&quot;, &quot;t&quot;: &quot;配对&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;d5&quot;, &quot;b&quot;: &quot;R&quot;, &quot;t&quot;: &quot;边界&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}], &quot;groups&quot;: [], &quot;cfg&quot;: {&quot;cw&quot;: 200.0, &quot;rh&quot;: 84.0, &quot;nw&quot;: 140.0}}"></div></figure></div><div class="st-body"><div class="step" data-hl="d0,d2,d5"><div class="step-title">1. 算 syndrome</div><p><code>syndrome([0,1,1,0,0,0,1]) = [1, 0, 1, 0, 0, 1]</code>，缺陷在 0、2、5。</p>
+</div><div class="step" data-hl="d0,d2"><div class="step-title">2. DP：前两个缺陷</div><p>缺陷 0 单独连左边界 = 1 条边（比特 0），连右边界 = 6 条边；缺陷 0、2 配对 = 2 条边（比特 1、2）。配对 2 条边 &lt; 两个各连边界。</p>
+</div><div class="step" data-hl="d5,R"><div class="step-title">3. DP：第三个缺陷</div><p>缺陷 5 连右边界只需 1 条边（比特 6）。总代价 = 3 条边 × 2.197 = 6.592。</p>
+</div><div class="step" data-hl="d0,d2,d5,R"><div class="step-title">4. 输出修正</div><p><code>decode</code> 返回 <code>[0, 1, 1, 0, 0, 0, 1]</code>，正好等于真实错误，residual 全 0，解码成功。</p>
+</div></div></div>
+<h2 id="a3-5">易错点</h2>
+<ul>
+<li><strong>只考虑配对，不考虑边界。</strong> 奇数个缺陷时根本配不完。单个错误的测试会抓到。</li>
+<li><strong>配对任意两个缺陷而不是相邻的。</strong> 不会更好，但 DP 写错下标时会产生交叉路径；暴力比较测试会发现代价不对。</li>
+<li><strong>平局规则不确定</strong>（依赖字典或集合的顺序）。均匀权重的平局测试要求取左。</li>
+<li><strong>重叠路径不异或</strong>，同一个比特被“修两次”仍然记为 1，correction 的 syndrome 就不等于输入了。</li>
+<li><strong>蒙特卡洛的随机数顺序和题目不同</strong>，数值测试就对不上。必须每个 shot 按 i = 0..n−1 依次抽。</li>
+</ul>
+<h2 id="a3-6">三级提示</h2>
+
+<details class="hint l1"><summary><span class="lvl">L1</span>I/O 示例与关键问题<span class="spoiler-note">方向（轻度剧透）</span></summary><div class="body"><pre><code class="language-python">w = edge_weights([0.1] * 7)                 # 每个约 2.197
+s = syndrome([0, 1, 1, 0, 0, 0, 1])         # [1, 0, 1, 0, 0, 1]
+decode(s, w)                                 # [0, 1, 1, 0, 0, 0, 1]
+matching_cost(s, w)                          # 6.592
+logical_error_rate([0.1] * 5, 5000, seed=2)  # 0.0094
+</code></pre>
+<h4>关键问题</h4>
+<ol>
+<li>为什么在一条线上只需要考虑相邻缺陷配对？</li>
+<li>residual = error XOR correction 为什么只可能是全 0 或全 1？</li>
+<li>边权为什么取 log((1−p)/p)，而不是直接用 p？</li>
+<li>一般图（表面码）上为什么不能用这个 DP？</li>
+</ol>
+</div></details>
+
+<details class="hint l2"><summary><span class="lvl">L2</span>思路与常见坑<span class="spoiler-note">拆解与常见坑（中度剧透）</span></summary><div class="body"><ul>
+<li>前缀和 <code>prefix[i] = w[0] + … + w[i-1]</code>，任意区间 O(1)。</li>
+<li><code>defects = [j for j, s in enumerate(synd) if s]</code>；<code>dp[0] = 0</code>；
+<code>dp[k] = min(dp[k-2] + 区间(d[k-2]+1 .. d[k-1]),  dp[k-1] + 左(d[k-1]),  dp[k-1] + 右(d[k-1]))</code>，平局按这个顺序取。</li>
+<li>记录每一步的选择，最后回溯出匹配，再把每条路径上的比特异或进 correction。</li>
+<li><code>logical_error_rate</code>：一个 <code>random.Random(seed)</code>，每个 shot 抽 n 次；<code>residual[0] == 1</code> 就是逻辑错误。</li>
+</ul>
+</div></details>
+
+<details class="hint l3"><summary><span class="lvl">L3</span>详解：答案<span class="spoiler-note">几乎是答案（重度剧透）</span></summary><div class="body"><details class="answer"><summary>关键问题答案</summary><div class="body"><ol>
+<li>两条路径交叉或嵌套时，交换配对后覆盖的边不会变多（通常严格变少）。所以总存在一个最优解只配相邻缺陷、边界匹配不交叉，DP 的两种转移就够了。</li>
+<li>correction 和 error 有相同的 syndrome，所以 residual 的 syndrome 全 0：相邻比特都相同，也就是全 0 或全 1。全 1 正是逻辑 X 算符。</li>
+<li>独立错误下，一组错误的概率 ∝ Π p/(1−p)；取负对数后乘积变成求和，“最可能的错误”变成“权和最小的修正”。直接用 p 不满足可加性。</li>
+<li>二维码的匹配图有环，路径交叉不再能简单交换；需要 blossom 算法处理奇环。PyMatching 的 sparse blossom 和 Riverlane 的硬件解码器解决的就是这个问题，而且要在每轮几微秒内完成。</li>
+</ol>
+</div></details></div></details>
+<h2 id="a3-7">参考解</h2>
+
+<details class="solution"><summary><span class="lvl">✓</span>solutions/a3_repetition_decoder.py<span class="spoiler-note">先自己写完、跑过测试再看</span></summary><div class="body"><div class="codebox"><div class="code-head"><span class="path">solutions/a3_repetition_decoder.py</span><span class="muted small">133 行</span><button type="button" class="btn copy">复制</button></div><pre><code class="language-python">&quot;&quot;&quot;A3 · 重复码的最小权匹配解码与逻辑错误率 — reference solution.
+
+量子纠错要在微秒级时间内把“校验结果（syndrome）”翻译成“该翻转哪些比特（correction）”。
+PyMatching 用最小权完美匹配（MWPM）做这件事，Riverlane 的产品就是把它做成实时硬件。
+这道题在最简单的码——一维重复码——上实现带权 MWPM，并用蒙特卡洛估计逻辑错误率。
+
+模型（比特翻转噪声，测量无误差）：
+- n 个数据比特排成一行，比特 i 独立地以概率 p[i] 翻转（error[i] = 1）。
+- n-1 个校验：syndrome[j] = error[j] XOR error[j+1]（j = 0..n-2）。syndrome 为 1 的校验叫“缺陷”。
+- 匹配图是一条线：校验 j-1 和 j 之间的边就是数据比特 j；最左的比特 0 连接校验 0 和“左边界”，
+  最右的比特 n-1 连接校验 n-2 和“右边界”。边权 w[i] = log((1-p[i])/p[i])（given：edge_weights）。
+
+规则（测试会检查）：
+- matching_cost(syndrome, w)：把所有缺陷两两配对或各自连到边界，总代价最小值。
+  缺陷 a&lt;b 配对的代价 = w[a+1] + … + w[b]；缺陷 a 连左边界 = w[0] + … + w[a]，连右边界 =
+  w[a+1] + … + w[n-1]。没有缺陷时代价为 0。
+- decode(syndrome, w) 返回长度 n 的 0/1 列表 correction：把匹配中每条路径上的数据比特翻转
+  （配对 a,b 翻 a+1..b；左边界翻 0..a；右边界翻 a+1..n-1），多条路径重叠处按异或抵消。
+  correction 的 syndrome 必须等于输入 syndrome，且其代价等于 matching_cost。
+- 平局规则：同代价时优先“和前一个缺陷配对”，其次“连左边界”，最后“连右边界”。
+- logical_error_rate(p, shots, seed)：rng = random.Random(seed)；每个 shot 依次对 i = 0..n-1 抽
+  rng.random() &lt; p[i] 决定 error[i]；解码后 residual = error XOR correction。residual 的 syndrome
+  一定全 0，所以它要么全 0（成功）要么全 1（逻辑错误）。返回逻辑错误次数 / shots。
+
+API
+    edge_weights(p) -&gt; list[float]                      given
+    syndrome(error) -&gt; list[int]
+    matching_cost(syndrome, w) -&gt; float
+    decode(syndrome, w) -&gt; list[int]
+    logical_error_rate(p, shots, seed) -&gt; float
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import math
+import random
+from typing import Sequence
+
+
+def edge_weights(p: Sequence[float]) -&gt; list[float]:
+    &quot;&quot;&quot;每个数据比特的边权 log((1-p)/p)：越可能翻转，权越小，越“便宜”。&quot;&quot;&quot;
+    return [math.log((1 - pi) / pi) for pi in p]
+
+
+def syndrome(error: Sequence[int]) -&gt; list[int]:
+    &quot;&quot;&quot;相邻数据比特的奇偶校验。&quot;&quot;&quot;
+    return [error[j] ^ error[j + 1] for j in range(len(error) - 1)]
+
+
+def _solve(synd: Sequence[int], w: Sequence[float]):
+    &quot;&quot;&quot;一维 MWPM 的动态规划。返回 (最小代价, 匹配方案)。&quot;&quot;&quot;
+    n = len(w)
+    defects = [j for j, s in enumerate(synd) if s]
+    # 前缀和：prefix[i] = w[0] + ... + w[i-1]，任意区间的权和 O(1)。
+    prefix = [0.0]
+    for wi in w:
+        prefix.append(prefix[-1] + wi)
+
+    def span(lo: int, hi: int) -&gt; float:          # w[lo] + ... + w[hi-1]
+        return prefix[hi] - prefix[lo]
+
+    def left(a: int) -&gt; float:                    # 比特 0..a
+        return span(0, a + 1)
+
+    def right(a: int) -&gt; float:                   # 比特 a+1..n-1
+        return span(a + 1, n)
+
+    # 为什么只需要“和相邻缺陷配对”？在一条线上，两条匹配路径如果交叉或嵌套，交换配对后
+    # 覆盖的边严格变少（或不变），所以存在一个最优解只配相邻缺陷、边界匹配互不交叉。
+    # 于是 dp[k] = 前 k 个缺陷的最小代价，只有两种转移：第 k 个连边界，或和第 k-1 个配对。
+    # 一般图上的 MWPM 要用 blossom 算法（PyMatching 的 sparse blossom），这里是它在线上的特例。
+    m = len(defects)
+    INF = float(&quot;inf&quot;)
+    dp = [0.0] + [INF] * m
+    choice: list = [None] * (m + 1)
+    for k in range(1, m + 1):
+        a = defects[k - 1]
+        opts = []
+        if k &gt;= 2:
+            opts.append((dp[k - 2] + span(defects[k - 2] + 1, a + 1), 0, &quot;pair&quot;))
+        opts.append((dp[k - 1] + left(a), 1, &quot;left&quot;))
+        opts.append((dp[k - 1] + right(a), 2, &quot;right&quot;))
+        # 平局规则写死在 (代价, 优先级) 的字典序里，保证结果确定。
+        cost, _, how = min(opts, key=lambda o: (o[0], o[1]))
+        dp[k], choice[k] = cost, how
+    plan = []
+    k = m
+    while k &gt; 0:
+        how = choice[k]
+        if how == &quot;pair&quot;:
+            plan.append((&quot;pair&quot;, defects[k - 2], defects[k - 1]))
+            k -= 2
+        else:
+            plan.append((how, defects[k - 1]))
+            k -= 1
+    return dp[m], plan
+
+
+def matching_cost(synd: Sequence[int], w: Sequence[float]) -&gt; float:
+    &quot;&quot;&quot;最小匹配代价。&quot;&quot;&quot;
+    return _solve(synd, w)[0]
+
+
+def decode(synd: Sequence[int], w: Sequence[float]) -&gt; list[int]:
+    &quot;&quot;&quot;返回 correction（长度 n 的 0/1 列表）。&quot;&quot;&quot;
+    n = len(w)
+    _, plan = _solve(synd, w)
+    corr = [0] * n
+    for item in plan:
+        if item[0] == &quot;pair&quot;:
+            lo, hi = item[1] + 1, item[2] + 1
+        elif item[0] == &quot;left&quot;:
+            lo, hi = 0, item[1] + 1
+        else:
+            lo, hi = item[1] + 1, n
+        for i in range(lo, hi):
+            corr[i] ^= 1          # 异或：两条路径重叠的比特翻两次等于没翻
+    return corr
+
+
+def logical_error_rate(p: Sequence[float], shots: int, seed: int) -&gt; float:
+    &quot;&quot;&quot;蒙特卡洛估计逻辑错误率（抽样顺序见模块 docstring）。&quot;&quot;&quot;
+    rng = random.Random(seed)
+    w = edge_weights(p)
+    n = len(p)
+    fails = 0
+    for _ in range(shots):
+        err = [1 if rng.random() &lt; p[i] else 0 for i in range(n)]
+        corr = decode(syndrome(err), w)
+        residual = [e ^ c for e, c in zip(err, corr)]
+        # residual 的 syndrome 为 0，只可能是全 0 或全 1；全 1 就是逻辑比特被翻转了。
+        if residual[0] == 1:
+            fails += 1
+    return fails / shots</code></pre></div></div></details>
+<h2 id="a3-8">面试官追问 &amp; 对照源码</h2>
+<ul>
+<li>测量也会出错时，要把多轮 syndrome 叠成“时空”匹配图：边既连同一轮的相邻校验，也连相邻轮的同一个校验。你的 DP 还能用吗？PyMatching 的 <code>Matching.from_check_matrix</code> 支持 <code>repetitions</code> 参数：<a class="src" href="https://github.com/oscarhiggott/PyMatching/blob/6f63b2b9474ba0fa7e511fe52bffdce858a06984/src/pymatching/matching.py#L929">from_check_matrix</a>。</li>
+<li>解码器的延迟预算是多少？如果解码慢于 syndrome 产生的速度，积压会怎样？（这就是“backlog 问题”，Riverlane 的核心卖点。）</li>
+<li>用 <code>Matching.decode</code> 验证你的实现：用同样的权重建一个重复码匹配图，比较两者的 correction。</li>
+<li>码长从 3 增加到 11，逻辑错误率下降；但 p 超过某个阈值后会反过来。重复码对比特翻转的阈值是多少？</li>
+</ul>
+
+<nav class="pager"><a href="a2_reaction_depth.html">← 上一题 A2</a><a href="b1_cell_list.html">B1 下一题 →</a></nav>
+</main>
+<aside class="outline" aria-label="outline"><div class="ttl">本页内容</div>
+<a class="o2" href="#a3-1">题面速览</a>
+<a class="o2" href="#a3-2">直觉与类比</a>
+<a class="o2" href="#a3-3">图解：匹配图是一条线</a>
+<a class="o2" href="#a3-4">逐步演示</a>
+<a class="o2" href="#a3-5">易错点</a>
+<a class="o2" href="#a3-6">三级提示</a>
+<a class="o2" href="#a3-7">参考解</a>
+<a class="o2" href="#a3-8">面试官追问 &amp; 对照源码</a></aside>
+</div>
+<button class="theme-btn" type="button" id="theme-btn">◐ 主题</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>
+/* ai-infra-dev-skills · shared page behaviour. Pure DOM, no dependencies, works from file:// and in print. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var BODY = document.body || document.documentElement;
+  var KEY = (BODY.getAttribute && BODY.getAttribute("data-store")) || "aids";
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(KEY + ":" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(KEY + ":" + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var PRINT = /[?&]print\b/.test(location.search) || window.__PRINT__;
+  function each(sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); }
+
+  // ------------------------------------------------------------------ theme
+  function applyTheme(t) { if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); }
+  applyTheme(PRINT ? "light" : store.get("theme", null));
+  function initTheme() {
+    var b = document.getElementById("theme-btn"); if (!b) return;
+    b.addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme");
+      var dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(dark ? "light" : "dark"); store.set("theme", dark ? "light" : "dark");
+    });
+  }
+
+  // ------------------------------------------------------------------ flow diagrams (React-Flow style, static SVG)
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, x, y, s, cls, anchor) { var t = el("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "middle" }, parent); t.textContent = s; return t; }
+  function renderFlow(host, spec) {
+    var cfg = spec.cfg || {}, CW = cfg.cw || 200, RH = cfg.rh || 88, NW = cfg.nw || 160, PAD = 26;
+    var N = {}, maxX = 0, maxY = 0;
+    spec.nodes.forEach(function (n) {
+      var w = NW * n.w, h = n.s ? 52 : 38, x = PAD + n.c * CW, y = PAD + 14 + n.r * RH;
+      N[n.id] = { n: n, x: x, y: y, w: w, h: h, cx: x + w / 2, cy: y + h / 2 };
+      maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+    });
+    var groups = (spec.groups || []).map(function (g) {
+      var x0 = PAD + g.c0 * CW - 14, y0 = PAD + 14 + g.r0 * RH - 28, x1 = PAD + g.c1 * CW + NW + 14, y1 = PAD + 14 + g.r1 * RH + 52 + 14;
+      maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1); return { g: g, x0: x0, y0: y0, x1: x1, y1: y1 };
+    });
+    var W = maxX + PAD, H = maxY + PAD;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, role: "img", "aria-label": spec.title });
+    var uid = "f" + Math.random().toString(36).slice(2, 8);
+    var pat = el("pattern", { id: uid + "dot", width: 16, height: 16, patternUnits: "userSpaceOnUse" }, el("defs", {}, svg));
+    el("circle", { cx: 1, cy: 1, r: 1, "class": "f-bgdot" }, pat);
+    var bg = el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#" + uid + "dot)" }, svg);
+    groups.forEach(function (G) {
+      var gg = el("g", { "class": "f-grp" + (G.g.k ? " k-" + G.g.k : "") }, svg);
+      el("rect", { x: G.x0, y: G.y0, width: G.x1 - G.x0, height: G.y1 - G.y0, rx: 10 }, gg);
+      txt(gg, G.x0 + 10, G.y0 + 15, G.g.t, "", "start");
+    });
+    var edgeLayer = el("g", {}, svg), nodeLayer = el("g", {}, svg), topLayer = el("g", {}, svg);
+    function side(A, B) {
+      var dx = B.cx - A.cx, dy = B.cy - A.cy;
+      if (Math.abs(dx) >= Math.abs(dy) * 0.9) return dx >= 0 ? ["r", "l"] : ["l", "r"];
+      return dy >= 0 ? ["b", "t"] : ["t", "b"];
+    }
+    function port(P, s) { return s === "r" ? [P.x + P.w, P.cy] : s === "l" ? [P.x, P.cy] : s === "t" ? [P.cx, P.y] : [P.cx, P.y + P.h]; }
+    function dir(s) { return s === "r" ? [1, 0] : s === "l" ? [-1, 0] : s === "t" ? [0, -1] : [0, 1]; }
+    var nodeEdges = {};
+    spec.edges.forEach(function (e) {
+      var as = e.a.split(":"), bs = e.b.split(":"), A = N[as[0]], B = N[bs[0]];
+      var auto = side(A, B), sa = as[1] || auto[0], sb = bs[1] || auto[1];
+      var p0 = port(A, sa), p3 = port(B, sb), d0 = dir(sa), d3 = dir(sb);
+      var dist = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]), off = Math.max(36, Math.min(140, dist * 0.45));
+      if (sa === sb) off = Math.max(off, 60);
+      var p1 = [p0[0] + d0[0] * off, p0[1] + d0[1] * off], p2 = [p3[0] + d3[0] * (off + 6), p3[1] + d3[1] * (off + 6)];
+      var end = [p3[0] + d3[0] * 8, p3[1] + d3[1] * 8];
+      var k = e.k ? " k-" + e.k : "", eid = as[0] + ">" + bs[0];
+      var path = el("path", { d: "M" + p0 + " C" + p1 + " " + p2 + " " + end, "class": "f-e" + k + (e.anim ? " anim" : "") + (e.dash ? " dash" : ""), "data-edge": eid }, edgeLayer);
+      // arrowhead: tip on the target port, body outside the node, drawn above the nodes
+      var bx = p3[0] + d3[0] * 9, by = p3[1] + d3[1] * 9;
+      var ah = el("path", { d: "M" + p3 + " L" + (bx + d3[1] * 4.5) + "," + (by - d3[0] * 4.5) + " L" + (bx - d3[1] * 4.5) + "," + (by + d3[0] * 4.5) + " z", "class": "f-ah" + k, "data-edge": eid }, topLayer);
+      var items = [path, ah];
+      if (e.t) {
+        var t = 0.5, mx = Math.pow(1 - t, 3) * p0[0] + 3 * Math.pow(1 - t, 2) * t * p1[0] + 3 * (1 - t) * t * t * p2[0] + t * t * t * end[0];
+        var my = Math.pow(1 - t, 3) * p0[1] + 3 * Math.pow(1 - t, 2) * t * p1[1] + 3 * (1 - t) * t * t * p2[1] + t * t * t * end[1];
+        var lg = el("g", { "class": "f-el", "data-edge": eid }, topLayer);
+        var tw = 12; for (var ci = 0; ci < e.t.length; ci++) tw += e.t.charCodeAt(ci) > 0x2E7F ? 11.5 : 6.6; tw = Math.max(24, tw);
+        var horiz = (sa === "l" || sa === "r") && (sb === "l" || sb === "r");
+        var gap = horiz ? Math.abs(end[0] - p0[0]) : Math.abs(end[1] - p0[1]);
+        if (horiz && tw > gap - 6) my = Math.min(p0[1], end[1]) - 15;
+        else if (!horiz && sa !== sb && 20 > gap - 4) mx = Math.max(p0[0], end[0]) + tw / 2 + 8;
+        el("rect", { x: mx - tw / 2, y: my - 10, width: tw, height: 18, rx: 5 }, lg);
+        txt(lg, mx, my + 3.5, e.t, "");
+        items.push(lg);
+      }
+      [as[0], bs[0]].forEach(function (id) { (nodeEdges[id] = nodeEdges[id] || []).push({ items: items, other: id === as[0] ? bs[0] : as[0] }); });
+    });
+    var nodeEls = {};
+    spec.nodes.forEach(function (n) {
+      var P = N[n.id], g = el("g", { "class": "f-node" + (n.k ? " k-" + n.k : ""), "data-node": n.id }, nodeLayer);
+      el("rect", { x: P.x, y: P.y, width: P.w, height: P.h, rx: 9, "class": "f-box" }, g);
+      txt(g, P.cx, P.y + (n.s ? 21 : 23.5), n.t, "f-t");
+      if (n.s) txt(g, P.cx, P.y + 39, n.s, "f-s");
+      [[P.x, P.cy], [P.x + P.w, P.cy], [P.cx, P.y], [P.cx, P.y + P.h]].forEach(function (h) { el("circle", { cx: h[0], cy: h[1], r: 2.6, "class": "f-handle" }, g); });
+      nodeEls[n.id] = g;
+      g.addEventListener("mouseenter", function () {
+        if (svg.classList.contains("f-step")) return;
+        svg.classList.add("f-on"); g.classList.add("hl");
+        (nodeEdges[n.id] || []).forEach(function (c) { c.items.forEach(function (x) { x.classList.add("hl"); }); nodeEls[c.other].classList.add("hl"); });
+      });
+      g.addEventListener("mouseleave", function () {
+        if (svg.classList.contains("f-step")) return;
+        svg.classList.remove("f-on"); each(".hl", function (x) { x.classList.remove("hl"); }, svg);
+      });
+    });
+    host.appendChild(svg);
+    try {   // grow the canvas to whatever was drawn (loop edges can swing outside the grid)
+      var bb = svg.getBBox(), x0 = Math.min(0, bb.x - 12), y0 = Math.min(0, bb.y - 12);
+      var x1 = Math.max(W, bb.x + bb.width + 12), y1 = Math.max(H, bb.y + bb.height + 12);
+      svg.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0)); svg.setAttribute("width", x1 - x0);
+      bg.setAttribute("x", x0); bg.setAttribute("y", y0); bg.setAttribute("width", x1 - x0); bg.setAttribute("height", y1 - y0);
+    } catch (err) {}
+  }
+  function initFlows() {
+    each(".flow-body[data-flow]", function (h) {
+      try { renderFlow(h, JSON.parse(h.getAttribute("data-flow"))); } catch (e) { h.textContent = "diagram error: " + e; }
+    });
+  }
+
+  // ------------------------------------------------------------------ steppers (with flow highlighting + autoplay)
+  function initStepper(root) {
+    var steps = Array.prototype.slice.call(root.querySelectorAll(":scope > .st-body > .step"));
+    if (!steps.length) return;
+    root.classList.add("js");
+    var count = root.querySelector(".st-count"), prev = root.querySelector(".st-prev"), next = root.querySelector(".st-next");
+    var play = root.querySelector(".st-play"), dotsBox = root.querySelector(".st-dots"), dia = root.querySelector(".st-diagram");
+    var seen = {}, cur = 0, timer = null;
+    var dots = steps.map(function (s, i) {
+      var b = document.createElement("button"); b.className = "st-dot"; b.type = "button"; b.textContent = String(i + 1);
+      b.title = (s.querySelector(".step-title") || {}).textContent || "";
+      b.addEventListener("click", function () { stop(); show(i); }); dotsBox.appendChild(b); return b;
+    });
+    function show(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i)); seen[cur] = true;
+      steps.forEach(function (s, j) { s.classList.toggle("active", j === cur); });
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === cur); d.classList.toggle("seen", !!seen[j]); });
+      count.textContent = (cur + 1) + " / " + steps.length; prev.disabled = cur === 0; next.disabled = cur === steps.length - 1;
+      if (!dia) return;
+      var hl = (steps[cur].getAttribute("data-hl") || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      each("svg", function (svg) { svg.classList.toggle("f-step", hl.length > 0); }, dia);
+      each("[data-node]", function (n) { n.classList.toggle("hl", hl.indexOf(n.getAttribute("data-node")) >= 0); }, dia);
+      each("[data-edge]", function (e) { var ab = e.getAttribute("data-edge").split(">"); e.classList.toggle("hl", hl.indexOf(ab[0]) >= 0 && hl.indexOf(ab[1]) >= 0); }, dia);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; play.textContent = play.getAttribute("data-play"); } }
+    play.addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      if (cur === steps.length - 1) show(0);
+      play.textContent = play.getAttribute("data-pause");
+      timer = setInterval(function () { if (cur >= steps.length - 1) stop(); else show(cur + 1); }, 2600);
+    });
+    prev.addEventListener("click", function () { stop(); show(cur - 1); });
+    next.addEventListener("click", function () { stop(); show(cur + 1); });
+    root.setAttribute("tabindex", "0");
+    root.addEventListener("keydown", function (e) {
+      if (e.target !== root) return;
+      if (e.key === "ArrowRight") { stop(); show(cur + 1); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { stop(); show(cur - 1); e.preventDefault(); }
+    });
+    show(0);
+  }
+
+  // ------------------------------------------------------------------ tabs, copy, scroll-spy, progress
+  function initTabs() {
+    each(".tabs", function (t) {
+      var btns = t.querySelectorAll(":scope > .tab-heads > .tab-btn"), panes = t.querySelectorAll(":scope > .tab-pane");
+      Array.prototype.forEach.call(btns, function (b, i) {
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(btns, function (x, j) { x.classList.toggle("on", i === j); });
+          Array.prototype.forEach.call(panes, function (x, j) { x.classList.toggle("on", i === j); });
+        });
+      });
+    });
+  }
+  function initCopy() {
+    each(".codebox .copy", function (b) {
+      b.addEventListener("click", function () {
+        var code = b.closest(".codebox").querySelector("code").innerText, label = b.textContent;
+        var done = function () { b.textContent = BODY.getAttribute("data-copied") || "✓"; setTimeout(function () { b.textContent = label; }, 1200); };
+        if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () {}); else done();
+      });
+    });
+  }
+  function initSpy() {
+    var links = Array.prototype.slice.call(document.querySelectorAll(".sidebar a[href^='#'], .outline a[href^='#']"));
+    if (!links.length) return;
+    var targets = links.map(function (a) { return document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))); });
+    function onScroll() {
+      var best = -1;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 130) best = i; });
+      var id = best >= 0 && targets[best] ? targets[best].id : null;
+      links.forEach(function (a) { a.classList.toggle("cur", !!id && a.getAttribute("href") === "#" + id); });
+    }
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  }
+  function initProgress() {
+    var done = store.get("done", {}) || {};
+    var box = document.getElementById("done-box");
+    if (box) {
+      var id = box.getAttribute("data-id"); box.checked = !!done[id];
+      box.addEventListener("change", function () { var d = store.get("done", {}) || {}; if (box.checked) d[id] = true; else delete d[id]; store.set("done", d); });
+    }
+    each(".sidebar a[data-id]", function (a) { a.classList.toggle("done", !!done[a.getAttribute("data-id")]); });
+    var cards = document.querySelectorAll(".card[data-id]");
+    if (!cards.length) return;
+    function refresh() {
+      var d = store.get("done", {}) || {}, n = 0, mins = 0, total = 0;
+      Array.prototype.forEach.call(cards, function (c) {
+        var m = +c.getAttribute("data-min") || 0, on = !!d[c.getAttribute("data-id")]; total += m;
+        c.classList.toggle("done", on); var cb = c.querySelector("input.chk"); if (cb) cb.checked = on;
+        if (on) { n += 1; mins += m; }
+      });
+      var bar = document.getElementById("prog-bar"), t = document.getElementById("prog-text");
+      if (bar) bar.style.width = (100 * n / cards.length).toFixed(1) + "%";
+      if (t) t.textContent = (t.getAttribute("data-fmt") || "{n} / {N} · {m} / {M} min")
+        .replace("{n}", n).replace("{N}", cards.length).replace("{m}", mins).replace("{M}", total);
+    }
+    each("input.chk", function (cb) {
+      cb.addEventListener("click", function (e) { e.stopPropagation(); });
+      cb.addEventListener("change", function () {
+        var d = store.get("done", {}) || {}, id = cb.closest(".card").getAttribute("data-id");
+        if (cb.checked) d[id] = true; else delete d[id]; store.set("done", d); refresh();
+      });
+    });
+    refresh();
+  }
+
+  function boot() {
+    initTheme(); initFlows(); each(".stepper", initStepper); initTabs(); initCopy(); initSpy(); initProgress();
+    if (window.hljs) each("pre code[class*='language-']", function (c) { try { window.hljs.highlightElement(c); } catch (e) {} });
+    if (PRINT) each("details", function (d) { d.open = true; });
+    document.documentElement.setAttribute("data-ready", "1");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+</script>
+</body>
+</html>

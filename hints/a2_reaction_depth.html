@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A2 · 流式 reaction depth 与 Toffoli 计数</title>
+
+<style>
+/* ai-infra-dev-skills · shared page styles (reports, knowledge pages, hint pages). No dependencies. */
+:root {
+  --bg: #f7f6f2; --surface: #ffffff; --surface-2: #f0eee8; --border: #dedad0;
+  --text: #22211e; --muted: #6b675e; --accent: #2f6fdb; --accent-soft: #e3ecfb;
+  --code-bg: #f3f1ea; --hl: #ffb020; --hl-soft: #fff1d6;
+  --l1: #2e8b57; --l1-soft: #e4f3ea; --l2: #b7791f; --l2-soft: #fbf0dc; --l3: #c0392b; --l3-soft: #fbe5e2;
+  --ok: #2e8b57; --bad: #c0392b; --warn: #b7791f; --idea: #7a4fc4;
+  --tk-kw: #8a3ab9; --tk-str: #2f7d32; --tk-num: #b5541c; --tk-com: #8a867c; --tk-fn: #2457b8; --tk-type: #0f7b8a;
+  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04); --radius: 10px;
+  --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei",
+          system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  --left: 268px; --right: 220px; color-scheme: light;
+  /* diagram palette */
+  --f-dot: #d9d5cb; --f-acc: #2f6fdb; --f-acc-bg: #e3ecfb; --f-warn: #b7791f; --f-warn-bg: #fbf0dc; --f-pass: #2e8b57;
+  --f-pass-bg: #e4f3ea; --f-vio: #7a4fc4; --f-vio-bg: #efe8fb; --f-teal: #0f7b8a; --f-teal-bg: #e0f2f4;
+  --f-todo: #c0392b; --f-todo-bg: #fbe5e2;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17181b; --surface: #1f2125; --surface-2: #26282d; --border: #363a41; --text: #e6e4df; --muted: #a19d94;
+  --accent: #7aa7ff; --accent-soft: #23314d; --code-bg: #1b1d21; --hl: #ffc14d; --hl-soft: #3a2f14;
+  --l1: #5cc98b; --l1-soft: #1d3327; --l2: #e6b25c; --l2-soft: #3a2f1b; --l3: #f08070; --l3-soft: #3d2320;
+  --ok: #5cc98b; --bad: #f08070; --warn: #e6b25c; --idea: #b79cf0;
+  --tk-kw: #d19ef0; --tk-str: #8fd18f; --tk-num: #f0a35e; --tk-com: #7f7b73; --tk-fn: #8cb4ff; --tk-type: #5cc9d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  --f-dot: #30333a; --f-acc: #7aa7ff; --f-acc-bg: #23314d; --f-warn: #e6b25c; --f-warn-bg: #3a2f1b; --f-pass: #5cc98b;
+  --f-pass-bg: #1d3327; --f-vio: #b79cf0; --f-vio-bg: #2c2440; --f-teal: #5cc9d6; --f-teal-bg: #163238;
+  --f-todo: #f08070; --f-todo-bg: #3d2320; } }
+:root[data-theme="dark"] {
+  --bg: #17181b; --surface: #1f2125; --surface-2: #26282d; --border: #363a41; --text: #e6e4df; --muted: #a19d94;
+  --accent: #7aa7ff; --accent-soft: #23314d; --code-bg: #1b1d21; --hl: #ffc14d; --hl-soft: #3a2f14;
+  --l1: #5cc98b; --l1-soft: #1d3327; --l2: #e6b25c; --l2-soft: #3a2f1b; --l3: #f08070; --l3-soft: #3d2320;
+  --ok: #5cc98b; --bad: #f08070; --warn: #e6b25c; --idea: #b79cf0;
+  --tk-kw: #d19ef0; --tk-str: #8fd18f; --tk-num: #f0a35e; --tk-com: #7f7b73; --tk-fn: #8cb4ff; --tk-type: #5cc9d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.4); color-scheme: dark;
+  --f-dot: #30333a; --f-acc: #7aa7ff; --f-acc-bg: #23314d; --f-warn: #e6b25c; --f-warn-bg: #3a2f1b; --f-pass: #5cc98b;
+  --f-pass-bg: #1d3327; --f-vio: #b79cf0; --f-vio-bg: #2c2440; --f-teal: #5cc9d6; --f-teal-bg: #163238;
+  --f-todo: #f08070; --f-todo-bg: #3d2320; }
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15.5px/1.78 var(--font); overflow-x: hidden; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px;
+  padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; line-height: 1.5; }
+.btn:hover:not(:disabled) { border-color: var(--accent); } .btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* ---------- layout: left nav · content · right outline (code-wiki style) ---------- */
+.layout { display: grid; grid-template-columns: var(--left) minmax(0, 1fr); }
+.layout.has-right { grid-template-columns: var(--left) minmax(0, 1fr) var(--right); }
+.sidebar, .outline { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; scrollbar-width: thin; }
+.sidebar { border-right: 1px solid var(--border); padding: 18px 10px 40px 16px; font-size: 13.2px; }
+.sidebar .brand { display: block; font-weight: 800; font-size: 15px; margin: 0 0 12px 6px; color: var(--text); }
+.sidebar a { display: block; padding: 2px 8px; border-radius: 6px; color: var(--text); line-height: 1.5; }
+.sidebar a:hover, .outline a:hover { background: var(--surface-2); text-decoration: none; }
+.sidebar .nav-group { margin: 14px 0 2px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.sidebar a.nav-l2 { font-weight: 650; margin-top: 6px; }
+.sidebar a.nav-l3 { padding-left: 20px; color: var(--muted); font-size: 12.6px; }
+.sidebar a.cur, .outline a.cur { background: var(--accent-soft); color: var(--accent); }
+.sidebar a .nid { font: 700 12px var(--mono); color: var(--accent); margin-right: 6px; }
+.sidebar a.done .nid::after { content: " ✓"; color: var(--ok); }
+.outline { border-left: 1px solid var(--border); padding: 22px 12px 40px; font-size: 12.6px; }
+.outline .ttl { font-weight: 700; color: var(--muted); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 8px 6px; }
+.outline a { display: block; padding: 2px 6px; border-radius: 6px; color: var(--muted); line-height: 1.45; }
+.outline a.o3 { padding-left: 16px; }
+main { max-width: 940px; padding: 28px 40px 90px; min-width: 0; }
+.cover { padding: 30px 0 14px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.cover .kicker { font: 700 12px var(--mono); letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+.cover h1 { font-size: 33px; line-height: 1.25; margin: 10px 0 10px; letter-spacing: -.01em; }
+.cover .lede { color: var(--muted); margin: 6px 0; font-size: 16px; }
+.cover .meta { font: 12.5px var(--mono); color: var(--muted); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin: 48px 0 0; padding-top: 14px; border-top: 1px solid var(--border); }
+.theme-btn { position: fixed; right: 16px; bottom: 16px; z-index: 20; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); border-radius: 999px; padding: 6px 12px; font: 13px var(--font); cursor: pointer; box-shadow: var(--shadow); }
+
+/* ---------- typography ---------- */
+h2 { font-size: 25px; margin: 60px 0 12px; padding-top: 10px; border-top: 2px solid var(--text); letter-spacing: -.01em; }
+h3 { font-size: 19px; margin: 34px 0 8px; } h4 { font-size: 16px; margin: 22px 0 6px; }
+p, li { text-wrap: pretty; }
+code { font: 0.88em var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 12.8px; overflow-wrap: normal; }
+a.src { font: 0.86em var(--mono); background: var(--accent-soft); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+a.src::after { content: " ↗"; font-size: .85em; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--surface); }
+th, td { border: 1px solid var(--border); padding: 6px 10px; vertical-align: top; text-align: left; }
+th { background: var(--surface-2); font-weight: 650; }
+th:first-child, td:first-child { min-width: 5.5em; }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--border); color: var(--muted); }
+hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+
+/* ---------- callouts ---------- */
+.callout { margin: 16px 0; padding: 10px 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); border-left-width: 4px; }
+.callout > :first-child { margin-top: 4px; } .callout > :last-child { margin-bottom: 4px; }
+.callout-title { font-weight: 700; margin-bottom: 2px; }
+.callout.key, .callout.info { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.callout.key > .callout-title, .callout.info > .callout-title { color: var(--accent); }
+.callout.warn { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
+.callout.warn > .callout-title { color: var(--warn); }
+.callout.ok { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.callout.idea { border-left-color: var(--idea); background: color-mix(in srgb, var(--idea) 7%, var(--surface)); }
+.callout.idea > .callout-title { color: var(--idea); }
+.callout.analogy { border-left-color: #d9822b; background: color-mix(in srgb, #d9822b 7%, var(--surface)); }
+.callout.analogy > .callout-title { color: #b8691c; }
+
+/* ---------- hints / answers / solutions ---------- */
+details.hint, details.solution { margin: 12px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+details.hint > summary, details.solution > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px; font-weight: 650; border-radius: var(--radius); }
+details > summary::-webkit-details-marker { display: none; }
+details.hint > summary::after, details.solution > summary::after { content: "▸"; margin-left: auto; color: var(--muted); }
+details[open].hint > summary::after, details[open].solution > summary::after { content: "▾"; }
+details[open].hint > summary, details[open].solution > summary { border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+details.hint > .body, details.solution > .body { padding: 6px 16px 14px; }
+.lvl { display: inline-block; border-radius: 6px; padding: 0 8px; font-size: 12px; font-weight: 700; color: #fff; }
+details.hint.l1 > summary { background: var(--l1-soft); } details.hint.l1 .lvl { background: var(--l1); }
+details.hint.l2 > summary { background: var(--l2-soft); } details.hint.l2 .lvl { background: var(--l2); }
+details.hint.l3 > summary { background: var(--l3-soft); } details.hint.l3 .lvl { background: var(--l3); }
+details.solution > summary { background: var(--l3-soft); } details.solution .lvl { background: var(--l3); }
+.spoiler-note { font-size: 12px; color: var(--muted); font-weight: 400; }
+details.answer { margin: 10px 0; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface); }
+details.answer > summary { cursor: pointer; padding: 6px 12px; color: var(--accent); font-size: 14px; }
+details.answer > .body { padding: 2px 14px 10px; }
+
+/* ---------- code boxes ---------- */
+.codebox { margin: 14px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--code-bg); }
+.code-head { display: flex; align-items: center; gap: 10px; padding: 5px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.code-head .path { font-family: var(--mono); font-weight: 600; } .code-head .btn { margin-left: auto; padding: 1px 8px; font-size: 12px; }
+.codebox pre { margin: 0; border: 0; border-radius: 0; max-height: 560px; }
+.hljs-keyword, .hljs-built_in { color: var(--tk-kw); } .hljs-string { color: var(--tk-str); } .hljs-number { color: var(--tk-num); }
+.hljs-comment { color: var(--tk-com); font-style: italic; } .hljs-title, .hljs-title.function_ { color: var(--tk-fn); }
+.hljs-type, .hljs-class .hljs-title { color: var(--tk-type); } .hljs-meta { color: var(--warn); }
+
+/* ---------- stepper (step-through animation) ---------- */
+.stepper { margin: 18px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.stepper > .st-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.stepper .st-title { font-weight: 650; } .stepper .st-count { color: var(--muted); font: 13px var(--mono); }
+.stepper .st-ctrl { margin-left: auto; display: flex; gap: 6px; }
+.stepper .st-dots { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; }
+.stepper .st-dot { width: 26px; height: 22px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 11px var(--mono); cursor: pointer; padding: 0; }
+.stepper .st-dot.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stepper .st-dot.seen:not(.on) { border-color: var(--accent); color: var(--accent); }
+.stepper .st-diagram { padding: 10px 12px 0; } .stepper .st-diagram figure.flow { margin: 0; box-shadow: none; }
+.stepper .step { padding: 8px 16px 12px; }
+.stepper .step > .step-title { font-weight: 650; margin: 4px 0 6px; color: var(--accent); }
+.stepper.js .step { display: none; } .stepper.js .step.active { display: block; animation: fadein .22s ease; }
+.stepper:not(.js) .step + .step { border-top: 1px dashed var(--border); }
+@keyframes fadein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ---------- tabs ---------- */
+.tabs { margin: 14px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.tab-heads { display: flex; gap: 2px; padding: 6px 8px 0; border-bottom: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius) var(--radius) 0 0; }
+.tab-btn { border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); padding: 4px 12px; border-radius: 8px 8px 0 0; font: inherit; font-size: 13.5px; cursor: pointer; }
+.tab-btn.on { background: var(--surface); border-color: var(--border); color: var(--text); font-weight: 650; margin-bottom: -1px; }
+.tab-pane { display: none; padding: 4px 16px 10px; } .tab-pane.on { display: block; }
+
+/* ---------- cells ---------- */
+.cells { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+.cell { display: inline-block; min-width: 24px; padding: 0 5px; text-align: center; border: 1px solid var(--border); border-radius: 5px; font: 12px/20px var(--mono); background: var(--surface); }
+.cell.t { background: var(--f-acc-bg); border-color: var(--f-acc); } .cell.h { background: var(--f-vio-bg); border-color: var(--f-vio); }
+.cell.w { background: var(--f-teal-bg); border-color: var(--f-teal); } .cell.on { background: var(--hl-soft); border-color: var(--hl); font-weight: 700; }
+.cell.off { opacity: .45; } .cell.bad { background: var(--l3-soft); border-color: var(--bad); color: var(--bad); }
+.cell.ok { background: var(--l1-soft); border-color: var(--ok); color: var(--ok); } .cell.gap { border-style: dashed; }
+
+/* ---------- hub cards / progress ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 12px 0 8px; }
+.card { display: block; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; color: var(--text); box-shadow: var(--shadow); }
+.card:hover { border-color: var(--accent); text-decoration: none; }
+.card .cid { font: 700 12.5px var(--mono); color: var(--accent); } .card .cmeta { color: var(--muted); font-size: 12px; }
+.card .ctitle { font-weight: 650; margin: 2px 0 6px; line-height: 1.45; }
+.card .clinks { font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.card.done { border-color: var(--ok); } .card.done .cid::after { content: " ✓"; color: var(--ok); }
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 8px 0 4px; }
+.progress > div { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.done-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
+
+/* ---------- React-Flow-style diagrams ---------- */
+figure.flow { margin: 16px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
+.flow-head { display: flex; align-items: baseline; gap: 10px; padding: 7px 12px; font-weight: 700; font-size: 14px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.flow-hint { margin-left: auto; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.flow-body { overflow-x: auto; }
+.flow-body svg { display: block; margin: 0 auto; max-width: 100%; height: auto; font-family: var(--font); }
+figure.flow figcaption { padding: 7px 12px 9px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.f-bgdot { fill: var(--f-dot); }
+.f-node rect.f-box { fill: var(--surface); stroke: var(--border); stroke-width: 1.3; filter: drop-shadow(0 1px 1.5px rgba(10,20,40,.10)); transition: stroke-width .15s, opacity .2s; }
+.f-node text.f-t { fill: var(--text); font-size: 13px; font-weight: 650; }
+.f-node text.f-s { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.f-node .f-handle { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; }
+.f-node.k-acc rect.f-box { fill: var(--f-acc-bg); stroke: var(--f-acc); } .f-node.k-warn rect.f-box { fill: var(--f-warn-bg); stroke: var(--f-warn); }
+.f-node.k-pass rect.f-box { fill: var(--f-pass-bg); stroke: var(--f-pass); } .f-node.k-vio rect.f-box { fill: var(--f-vio-bg); stroke: var(--f-vio); }
+.f-node.k-teal rect.f-box { fill: var(--f-teal-bg); stroke: var(--f-teal); } .f-node.k-todo rect.f-box { fill: var(--f-todo-bg); stroke: var(--f-todo); }
+.f-node.k-dark rect.f-box { fill: var(--text); stroke: var(--text); } .f-node.k-dark text { fill: var(--bg) !important; }
+.f-node.k-ghost rect.f-box { fill: none; stroke-dasharray: 4 3; }
+.f-grp rect { fill: none; stroke: var(--border); stroke-width: 1.4; stroke-dasharray: 6 4; }
+.f-grp text { fill: var(--muted); font-size: 11.5px; font-family: var(--mono); }
+.f-grp.k-acc rect { fill: var(--f-acc-bg); fill-opacity: .35; stroke: var(--f-acc); } .f-grp.k-warn rect { fill: var(--f-warn-bg); fill-opacity: .45; stroke: var(--f-warn); }
+.f-grp.k-pass rect { fill: var(--f-pass-bg); fill-opacity: .45; stroke: var(--f-pass); } .f-grp.k-vio rect { fill: var(--f-vio-bg); fill-opacity: .45; stroke: var(--f-vio); }
+.f-grp.k-teal rect { fill: var(--f-teal-bg); fill-opacity: .45; stroke: var(--f-teal); } .f-grp.k-todo rect { fill: var(--f-todo-bg); fill-opacity: .45; stroke: var(--f-todo); }
+.f-e { fill: none; stroke: var(--muted); stroke-width: 1.6; transition: opacity .2s; }
+.f-e.k-acc { stroke: var(--f-acc); } .f-e.k-warn { stroke: var(--f-warn); } .f-e.k-pass { stroke: var(--f-pass); }
+.f-e.k-vio { stroke: var(--f-vio); } .f-e.k-teal { stroke: var(--f-teal); } .f-e.k-todo { stroke: var(--f-todo); }
+.f-ah { fill: var(--muted); transition: opacity .2s; } .f-ah.k-acc { fill: var(--f-acc); } .f-ah.k-warn { fill: var(--f-warn); } .f-ah.k-pass { fill: var(--f-pass); }
+.f-ah.k-vio { fill: var(--f-vio); } .f-ah.k-teal { fill: var(--f-teal); } .f-ah.k-todo { fill: var(--f-todo); }
+.f-e.dash { stroke-dasharray: 5 4; }
+.f-e.anim, .st-diagram svg.f-step .f-e.hl { stroke-dasharray: 6 4; animation: fdash .9s linear infinite; }
+@keyframes fdash { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .f-e.anim, .st-diagram svg.f-step .f-e.hl { animation: none; } }
+.f-el rect { fill: var(--surface); stroke: var(--border); } .f-el text { fill: var(--text); font-size: 11px; font-family: var(--mono); }
+svg.f-on .f-e:not(.hl), svg.f-on .f-el:not(.hl), svg.f-on .f-ah:not(.hl), svg.f-step .f-e:not(.hl), svg.f-step .f-ah:not(.hl), svg.f-step .f-el:not(.hl) { opacity: .15; }
+svg.f-on .f-node:not(.hl), svg.f-step .f-node:not(.hl) { opacity: .35; }
+svg .f-node.hl rect.f-box { stroke-width: 2.6; }
+svg.f-step .f-node.hl rect.f-box { stroke: var(--hl); stroke-width: 3; }
+
+/* ---------- responsive / print ---------- */
+@media (max-width: 1180px) { .layout.has-right { grid-template-columns: var(--left) minmax(0, 1fr); } .outline { display: none; } }
+@media (max-width: 900px) {
+  .layout, .layout.has-right { display: block; } .sidebar, .outline { display: none; }
+  main { padding: 16px 16px 80px; } .cover h1 { font-size: 26px; } h2 { font-size: 22px; }
+}
+@media print {
+  .sidebar, .outline, .theme-btn, .flow-hint, .st-ctrl, .st-dots, .pager, .code-head .btn, .done-row, .progress, #prog-text { display: none !important; }
+  .layout, .layout.has-right { display: block; } main { max-width: none; padding: 0; }
+  body { font-size: 12.5px; background: #fff; }
+  h2 { break-before: page; margin-top: 0; } h3, h4 { break-after: avoid; }
+  .page-break { break-before: page; }
+  figure.flow, .callout, table, .stepper .step, details.answer { break-inside: avoid; }
+  .codebox pre { max-height: none !important; overflow: visible !important; white-space: pre-wrap; word-break: break-all; }
+  .stepper.js .step { display: block !important; border-top: 1px dashed var(--border); }
+  a.src::after { content: ""; }
+  .f-e.anim { animation: none; }
+}
+
+</style>
+</head>
+<body data-store="ai4science-drills" data-copied="已复制">
+<div class="layout has-right">
+<nav class="sidebar" aria-label="nav"><a class="brand" href="../index.html">AI4Science drills</a>
+<div class="nav-group">领域知识</div>
+<a class="nav-l3" href="../knowledge/overview.html">总览：AI4Science 里的系统工程</a>
+<a class="nav-l3" href="../knowledge/quantum.html">量子编译与纠错：工程师需要知道的部分</a>
+<a class="nav-l3" href="../knowledge/simulation.html">科学模型推理：原子势模拟与结构预测</a>
+<a class="nav-l3" href="../knowledge/verifiers.html">验证器驱动的后训练与搜索</a>
+<div class="nav-group">Track A · 量子编译与纠错</div>
+<a class="nav-l3" data-id="A1" href="../hints/a1_bitsliced_sim.html"><span class="nid">A1</span>位切片可逆线路模拟与等价验证</a>
+<a class="nav-l3 cur" data-id="A2" href="../hints/a2_reaction_depth.html"><span class="nid">A2</span>流式 reaction depth 与 Toffoli 计数</a>
+<a class="nav-l3" data-id="A3" href="../hints/a3_repetition_decoder.html"><span class="nid">A3</span>重复码的带权最小匹配解码与逻辑错误率</a>
+<div class="nav-group">Track B · 原子势与批量模拟</div>
+<a class="nav-l3" data-id="B1" href="../hints/b1_cell_list.html"><span class="nid">B1</span>周期边界的 linked-cell 邻居表（多体系 batch）</a>
+<a class="nav-l3" data-id="B2" href="../hints/b2_mole_grouped.html"><span class="nid">B2</span>MoLE 线性层：从逐体系循环到分组批量</a>
+<a class="nav-l3" data-id="B3" href="../hints/b3_inflight_batcher.html"><span class="nid">B3</span>显存估计、装箱与 in-flight 批调度</a>
+<div class="nav-group">Track C · 结构模型推理服务</div>
+<a class="nav-l3" data-id="C1" href="../hints/c1_tri_mul_chunk.html"><span class="nid">C1</span>三角乘法更新：分块计算与 chunk size 调优</a>
+<a class="nav-l3" data-id="C2" href="../hints/c2_length_bucket_planner.html"><span class="nid">C2</span>显存模型、长度分桶与 OOM 二分重试</a>
+<a class="nav-l3" data-id="C3" href="../hints/c3_msa_gpu_pipeline.html"><span class="nid">C3</span>MSA 预计算与 GPU 推理解耦的流水线模拟</a>
+<div class="nav-group">Track D · 验证器驱动的后训练与搜索</div>
+<a class="nav-l3" data-id="D1" href="../hints/d1_verifier_rewards.html"><span class="nid">D1</span>验证器池、结果缓存与 GRPO 优势</a>
+<a class="nav-l3" data-id="D2" href="../hints/d2_map_elites_db.html"><span class="nid">D2</span>MAP-Elites 程序库：岛屿、精英替换、迁移</a>
+<a class="nav-l3" data-id="D3" href="../hints/d3_trial_queue.html"><span class="nid">D3</span>Agent 评测：并发、重试策略与 pass@k</a></nav>
+<main>
+<header class="cover"><div class="kicker">A2 · Track A · 量子编译与纠错 · 45 分钟 · 中</div><h1>A2 · 流式 reaction depth 与 Toffoli 计数</h1><p class="lede">用三个 O(比特数) 的数组边读边算线路的“必须串行等待”深度，并在同一遍里数出 Toffoli——对应 Qualtran issue #1993：别为了算一个数把整条线路物化进内存。</p><p class="small">文件: <a href="https://github.com/kzhou003/ai4science-drills/blob/main/mine/a2_reaction_depth.py"><code>mine/a2_reaction_depth.py</code></a> <span class="muted small">你的代码</span> · <a href="https://github.com/kzhou003/ai4science-drills/blob/main/tests/test_a2_reaction_depth.py"><code>tests/test_a2_reaction_depth.py</code></a> <span class="muted small">测试</span> · <a href="https://github.com/kzhou003/ai4science-drills/blob/main/solutions/a2_reaction_depth.py"><code>solutions/a2_reaction_depth.py</code></a> <span class="muted small">参考解</span></p><label class="done-row"><input type="checkbox" id="done-box" data-id="A2"> 我已完成这道题</label></header>
+<h2 id="a2-1">题面速览</h2>
+<ul>
+<li><strong>在系统中的位置</strong>：容错量子计算里，Toffoli 和测量反馈决定线路的墙钟时间下限。kickmix 的 <a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/circuit/circuit_util.cc#L7">compute_reaction_depth</a> 用 <code>x_depth</code>、<code>z_depth</code>、<code>c_depth</code> 三个数组跟踪；但 <a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/circuit/circuit.cc#L756-L762">Circuit::reaction_depth</a> 先把所有 op 拷进一个 vector 再算，issue #1993 报告大线路因此多占几 GB。</li>
+<li><strong>你要实现</strong>：<code>reaction_depth(ops, nq, nb)</code> 和 <code>cost_summary(ops, nq, nb)</code>。<code>Op</code> 和 <code>parse</code> 已经给出。</li>
+<li><strong>难点在这几条规则</strong>：
+<ol>
+<li>Clifford 门（X、Z、CX、CZ）只传播深度，不加层；Toffoli（CCX、CCZ）和测量 +1。</li>
+<li>条件门要把条件比特的 <code>c_depth</code> 也算进去。</li>
+<li>无条件的 HMR / R 会把比特的深度清零；有条件时只能取 max。</li>
+<li>只能遍历一次：输入可能是生成器。</li>
+</ol>
+</li>
+</ul>
+<p><strong>验收要点</strong>：空线路 / 纯 Clifford 为 0 · 单个 Toffoli 或测量为 1 · 条件 Clifford 不加层 · X 反馈不串联、Z 反馈串联 · 共享目标的 Toffoli 并行 · 读前一个目标的 Toffoli 串联 · 重复模式不增长 · kickmix 自带的 5 层例子 · 复位的清零规则 · 未知门报错 · 生成器只遍历一次 · 20 万条 op 流式处理。</p>
+<h2 id="a2-2">直觉与类比</h2>
+
+<div class="callout analogy"><div class="callout-title">类比 · 装修队的工序表</div><p>X 帧、Z 帧像“这面墙刷没刷底漆”的记录：搬家具（Clifford 门）只是把记录从一面墙抄到另一面，不耽误工期；但贴墙纸（Toffoli）必须等底漆的结果出来才能决定怎么贴，所以工期 +1。测量像“验收”：验收结论晚于最后一次刷漆一层。整个项目的工期 = 所有墙上记录的最大值。你不需要保存每一道工序的流水账，只要每面墙的当前记录。</p>
+</div>
+<h2 id="a2-3">图解：三个数组如何被一条 CCX 更新</h2>
+
+<figure class="flow"><div class="flow-head">CCX a b t 的读写关系<span class="flow-hint">悬停节点查看连接</span></div><div class="flow-body" data-flow="{&quot;title&quot;: &quot;CCX a b t 的读写关系&quot;, &quot;nodes&quot;: [{&quot;id&quot;: &quot;xa&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;x[a]&quot;, &quot;s&quot;: &quot;控制位的 X 帧&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;xt&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 0.75, &quot;t&quot;: &quot;x[t] = max(…)+1&quot;, &quot;s&quot;: &quot;d, x[a], x[b]&quot;, &quot;k&quot;: &quot;warn&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;xb&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 2.0, &quot;t&quot;: &quot;x[b]&quot;, &quot;s&quot;: &quot;控制位的 X 帧&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;za&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 2.75, &quot;t&quot;: &quot;z[a] = max(…)+1&quot;, &quot;s&quot;: &quot;d, z[t], x[b]&quot;, &quot;k&quot;: &quot;warn&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;zt&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 2.0, &quot;t&quot;: &quot;z[t]&quot;, &quot;s&quot;: &quot;目标位的 Z 帧&quot;, &quot;k&quot;: &quot;vio&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;zb&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 0.75, &quot;t&quot;: &quot;z[b] = max(…)+1&quot;, &quot;s&quot;: &quot;d, z[t], x[a]&quot;, &quot;k&quot;: &quot;warn&quot;, &quot;w&quot;: 1.0}], &quot;edges&quot;: [{&quot;a&quot;: &quot;xa&quot;, &quot;b&quot;: &quot;xt&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;xb&quot;, &quot;b&quot;: &quot;xt&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;xb&quot;, &quot;b&quot;: &quot;za&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;zt&quot;, &quot;b&quot;: &quot;za&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;zt&quot;, &quot;b&quot;: &quot;zb&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;xa&quot;, &quot;b&quot;: &quot;zb&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}], &quot;groups&quot;: [], &quot;cfg&quot;: {&quot;cw&quot;: 250.0, &quot;rh&quot;: 80.0, &quot;nw&quot;: 165.0}}"></div><figcaption>d 是条件比特的深度（无条件为 0）。每条更新读的都是“别的比特”的旧值，所以按行原地写不会互相干扰。完整规则见 <a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/circuit/circuit_util.cc#L118-L130">circuit_util.cc L118–L130</a>。</figcaption></figure>
+<h2 id="a2-4">逐步演示</h2>
+
+<div class="stepper"><div class="st-head"><span class="st-title">▶ CCX q0 q1 q2 → CCX q2 q3 q4 → CCX q0 q1 q2</span><span class="st-count"></span><span class="st-ctrl"><button type="button" class="btn st-play" data-play="▶ 自动播放" data-pause="❚❚ 暂停">▶ 自动播放</button><button type="button" class="btn st-prev">← 上一步</button><button type="button" class="btn primary st-next">下一步 →</button></span></div><div class="st-dots"></div><div class="st-diagram"><figure class="flow"><div class="flow-body" data-flow="{&quot;title&quot;: &quot;&quot;, &quot;nodes&quot;: [{&quot;id&quot;: &quot;g1&quot;, &quot;c&quot;: 0.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;CCX q0 q1 q2&quot;, &quot;s&quot;: &quot;第 1 个&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;g2&quot;, &quot;c&quot;: 1.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;CCX q2 q3 q4&quot;, &quot;s&quot;: &quot;读 q2 的 X 帧&quot;, &quot;k&quot;: &quot;warn&quot;, &quot;w&quot;: 1.0}, {&quot;id&quot;: &quot;g3&quot;, &quot;c&quot;: 2.0, &quot;r&quot;: 0.0, &quot;t&quot;: &quot;CCX q0 q1 q2&quot;, &quot;s&quot;: &quot;再来一次&quot;, &quot;k&quot;: &quot;acc&quot;, &quot;w&quot;: 1.0}], &quot;edges&quot;: [{&quot;a&quot;: &quot;g1&quot;, &quot;b&quot;: &quot;g2&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}, {&quot;a&quot;: &quot;g2&quot;, &quot;b&quot;: &quot;g3&quot;, &quot;t&quot;: &quot;&quot;, &quot;k&quot;: &quot;&quot;, &quot;anim&quot;: false, &quot;dash&quot;: false}], &quot;groups&quot;: [], &quot;cfg&quot;: {&quot;cw&quot;: 210.0, &quot;rh&quot;: 84.0, &quot;nw&quot;: 150.0}}"></div></figure></div><div class="st-body"><div class="step" data-hl="g1"><div class="step-title">1. 第 1 个 CCX</div><p>x = <code>[0, 0, 1, 0, 0]</code>，z = <code>[1, 1, 0, 0, 0]</code>：目标 q2 的 X 帧在第 1 层可知，两个控制位的 Z 帧也是第 1 层。</p>
+</div><div class="step" data-hl="g1,g2"><div class="step-title">2. 第 2 个 CCX：q2 是控制位</div><p>它要先知道 q2 的 X 帧（第 1 层），所以目标 q4 的 x 变成 2，控制位 q3 的 z 变成 2：x = <code>[0, 0, 1, 0, 2]</code>，z = <code>[1, 1, 1, 2, 0]</code>。</p>
+</div><div class="step" data-hl="g2,g3"><div class="step-title">3. 第 3 个 CCX：重复第 1 个</div><p>z[q2] = 1，所以 q0、q1 的 z 变成 z[q2] + 1 = 2；x[q2] 保持 1。z = <code>[2, 2, 1, 2, 0]</code>。最大值仍是 2：<code>cost_summary</code> 返回 <code>{'toffolis': 3, 'reaction_depth': 2}</code>。</p>
+</div></div></div>
+<h2 id="a2-5">易错点</h2>
+<ul>
+<li><strong>Clifford 门也加一层。</strong> X/CX 只是帧传播，经典控制器顺手就做了。<code>test_empty_and_clifford_only_circuits_have_depth_zero</code> 会抓到。</li>
+<li><strong>条件门忘了 <code>d</code>。</strong> <code>HMR q0 b0</code> 后 <code>Z q1 if b0</code> 必须让 z[q1] ≥ 1，否则 <code>test_z_feedforward_before_x_basis_measurement_chains</code> 得到 1 而不是 2。</li>
+<li><strong>有条件的复位也清零。</strong> 条件可能不成立，只能取 max。复位测试的第二个例子会抓到。</li>
+<li><strong>先 <code>list(ops)</code> 再遍历两次</strong>（一次数 Toffoli、一次算深度）。生成器第二次是空的，Toffoli 数会对但深度变 0，或者反过来。</li>
+<li><strong>结果只取 x 和 z 的最大值</strong>，漏了 c：单独一个 <code>HMR q0 b0</code> 的深度在 c 里。</li>
+</ul>
+<h2 id="a2-6">三级提示</h2>
+
+<details class="hint l1"><summary><span class="lvl">L1</span>I/O 示例与关键问题<span class="spoiler-note">方向（轻度剧透）</span></summary><div class="body"><pre><code class="language-python">ops = parse(&quot;CCX q0 q1 q2\nCCX q2 q3 q4\nCCX q0 q1 q2&quot;)
+reaction_depth(ops, 5, 0)          # 2
+cost_summary(iter(ops), 5, 0)      # {'toffolis': 3, 'reaction_depth': 2}
+reaction_depth(parse(&quot;HMR q0 b0\nZ q1 if b0\nHMR q1 b1\nX q2 if b1&quot;), 3, 2)   # 2
+</code></pre>
+<h4>关键问题</h4>
+<ol>
+<li>为什么 <code>X q1 if b0</code> 之后再测 q1（HMR）不会让深度变成 2，而 <code>Z q1 if b0</code> 会？</li>
+<li>状态需要多少内存？它和线路长度有关吗？</li>
+<li>两个 Toffoli 共享同一个目标位时，为什么可以并行（深度 1）？</li>
+<li>怎样在一次遍历里得到两个指标？</li>
+</ol>
+</div></details>
+
+<details class="hint l2"><summary><span class="lvl">L2</span>思路与常见坑<span class="spoiler-note">拆解与常见坑（中度剧透）</span></summary><div class="body"><ul>
+<li>状态：<code>x = [0]*nq</code>、<code>z = [0]*nq</code>、<code>c = [0]*nb</code>。</li>
+<li>每个 op：<code>d = c[op.cond] if op.cond is not None else 0</code>，再按模块 docstring 里的表更新。</li>
+<li>HMR 无条件：<code>c[b] = z[q] + 1; x[q] = z[q] = 0</code>。</li>
+<li>结果：<code>max([0, *x, *z, *c])</code>。</li>
+<li><code>cost_summary</code>：同一个 for 循环里 <code>if op.kind in (&quot;CCX&quot;, &quot;CCZ&quot;): toffolis += 1</code>，再调用同一个更新函数。</li>
+</ul>
+</div></details>
+
+<details class="hint l3"><summary><span class="lvl">L3</span>详解：答案<span class="spoiler-note">几乎是答案（重度剧透）</span></summary><div class="body"><details class="answer"><summary>关键问题答案</summary><div class="body"><ol>
+<li>HMR 是 X 基测量，结果只受 Z 帧影响。<code>X q1 if b0</code> 只更新 x[q1]，测量不读它；<code>Z q1 if b0</code> 让 z[q1] = 1，测量结果要等到第 2 层。</li>
+<li>O(量子比特数 + 经典比特数)，和线路长度无关。这就是 #1993 的要点：物化 op 列表每条约 135–170 字节，上亿条 op 就是十几 GB，而状态只有几 KB。</li>
+<li>第二个 Toffoli 只读两个控制位的 X 帧（都是 0）。它对目标位 q2 的 X 帧取 max，不需要等第一个 Toffoli 的结果——两次修正可以合并。</li>
+<li>把所有指标的更新放进同一个循环；需要更多指标（比特数峰值、按类型计数）时也一样。</li>
+</ol>
+</div></details></div></details>
+<h2 id="a2-7">参考解</h2>
+
+<details class="solution"><summary><span class="lvl">✓</span>solutions/a2_reaction_depth.py<span class="spoiler-note">先自己写完、跑过测试再看</span></summary><div class="body"><div class="codebox"><div class="code-head"><span class="path">solutions/a2_reaction_depth.py</span><span class="muted small">141 行</span><button type="button" class="btn copy">复制</button></div><pre><code class="language-python">&quot;&quot;&quot;A2 · 流式 reaction depth — reference solution.
+
+容错量子计算里，Toffoli（CCX/CCZ）要消耗魔术态，而且很多修正要等测量结果“反应”回来才能继续。
+reaction depth = 线路中最长的“必须串行等待”的链条长度，它决定线路的墙钟时间下限。
+kickmix 的 `compute_reaction_depth` 只用三个数组跟踪每个比特的“深度”：
+    x_depth[q]  要知道 q 上有没有比特翻转（X 错误/帧），最早在第几层
+    z_depth[q]  要知道 q 上有没有相位翻转（Z 帧），最早在第几层
+    c_depth[b]  经典比特 b 的值最早在第几层可用
+Qualtran issue #1993 指出 `Circuit.reaction_depth()` 先把所有 op 物化成 vector 再算，
+大线路会吃掉几 GB 内存；而算法本身只需要 O(比特数) 的状态，可以边读边算。
+
+Op（given）：Op(kind, qubits, bit, cond)。cond 不为 None 表示“仅当经典比特 cond 为 1 时执行”。
+本题支持的门（与 kickmix 顶层、无 PUSH_CONDITION 时的语义一致）。设 d = c_depth[cond]（无条件时 d = 0）：
+    X q         x[q] = max(x[q], d)
+    Z q         z[q] = max(z[q], d)
+    CX c t      x[t] = max(x[t], d, x[c]);  z[c] = max(z[c], d, z[t])
+    CZ a b      z[a] = max(z[a], d, x[b]);  z[b] = max(z[b], d, x[a])
+    CCX a b t   x[t] = max(x[t], d+1, x[a]+1, x[b]+1)
+                z[a] = max(z[a], d+1, z[t]+1, x[b]+1)
+                z[b] = max(z[b], d+1, z[t]+1, x[a]+1)
+    CCZ a b c   对三个比特中的每一个 q（另外两个为 p、r）：z[q] = max(z[q], d+1, x[p]+1, x[r]+1)
+    HMR q b     无条件：c[b] = z[q] + 1，然后 x[q] = z[q] = 0（测量并重置）
+                有条件：c[b] = max(c[b], d, z[q]+1)；x[q] = max(x[q], d)；z[q] = max(z[q], d)
+    R q         无条件：x[q] = z[q] = 0；有条件：x[q] = max(x[q], d)
+- 每个门内按上表的行顺序原地更新即可：对这些门，后面的行不会读到前面的行刚写的项。
+- reaction depth = 处理完所有 op 后 x、z、c 三个数组里的最大值（空线路为 0）。
+- toffolis = CCX 与 CCZ 的个数。
+- cost_summary 只能遍历 ops 一次（它可能是只能迭代一次的生成器），状态只能是 O(比特数)。
+- 未知门抛 ValueError。
+
+API
+    Op(kind, qubits, bit, cond)                          given（NamedTuple）
+    parse(text) -&gt; list[Op]                              given：解析 &quot;CCX q0 q1 q2&quot; / &quot;HMR q0 b0&quot; / &quot;X q1 if b0&quot;
+    reaction_depth(ops, num_qubits, num_bits) -&gt; int
+    cost_summary(ops, num_qubits, num_bits) -&gt; {&quot;toffolis&quot;: int, &quot;reaction_depth&quot;: int}
+&quot;&quot;&quot;
+from __future__ import annotations
+
+from typing import Iterable, NamedTuple, Optional
+
+
+class Op(NamedTuple):
+    &quot;&quot;&quot;一条指令：门名、量子比特下标元组、经典目标比特（HMR 用）、条件比特（None 表示无条件）。&quot;&quot;&quot;
+    kind: str
+    qubits: tuple
+    bit: Optional[int] = None
+    cond: Optional[int] = None
+
+
+def parse(text: str) -&gt; list[Op]:
+    &quot;&quot;&quot;解析 kickmix 风格的文本，每行一条：`CCX q0 q1 q2`、`HMR q0 b0`、`X q1 if b0`。空行忽略。&quot;&quot;&quot;
+    ops = []
+    for line in text.strip().splitlines():
+        toks = line.split()
+        if not toks:
+            continue
+        cond = None
+        if &quot;if&quot; in toks:
+            i = toks.index(&quot;if&quot;)
+            cond = int(toks[i + 1][1:])
+            toks = toks[:i]
+        kind, args = toks[0], toks[1:]
+        qubits = tuple(int(a[1:]) for a in args if a.startswith(&quot;q&quot;))
+        bits = [int(a[1:]) for a in args if a.startswith(&quot;b&quot;)]
+        ops.append(Op(kind, qubits, bits[0] if bits else None, cond))
+    return ops
+
+
+def _step(x: list, z: list, c: list, op: Op) -&gt; None:
+    &quot;&quot;&quot;按上表更新三个深度数组（O(比特数) 的全部状态）。&quot;&quot;&quot;
+    d = c[op.cond] if op.cond is not None else 0
+    k, q = op.kind, op.qubits
+    if k == &quot;X&quot;:
+        x[q[0]] = max(x[q[0]], d)
+    elif k == &quot;Z&quot;:
+        z[q[0]] = max(z[q[0]], d)
+    elif k == &quot;CX&quot;:
+        ctl, t = q
+        # CX 把控制位上的 X 帧传播到目标位，把目标位上的 Z 帧传播回控制位：
+        # 帧传播是 Clifford 门，经典处理器可以“顺手”做，不需要额外等一层。
+        x[t] = max(x[t], d, x[ctl])
+        z[ctl] = max(z[ctl], d, z[t])
+    elif k == &quot;CZ&quot;:
+        a, b = q
+        z[a] = max(z[a], d, x[b])
+        z[b] = max(z[b], d, x[a])
+    elif k == &quot;CCX&quot;:
+        a, b, t = q
+        # Toffoli 不是 Clifford：要知道控制位上的 X 帧才能决定怎么做修正，所以 +1 层。
+        # 这三行都先读后写互不冲突：写 x[t] 后，后两行读的是 z[t]、x[a]、x[b]。
+        x[t] = max(x[t], d + 1, x[a] + 1, x[b] + 1)
+        z[a] = max(z[a], d + 1, z[t] + 1, x[b] + 1)
+        z[b] = max(z[b], d + 1, z[t] + 1, x[a] + 1)
+    elif k == &quot;CCZ&quot;:
+        a, b, t = q
+        # 读的都是 x，写的都是 z，所以顺序无关。
+        z[t] = max(z[t], d + 1, x[a] + 1, x[b] + 1)
+        z[a] = max(z[a], d + 1, x[t] + 1, x[b] + 1)
+        z[b] = max(z[b], d + 1, x[t] + 1, x[a] + 1)
+    elif k == &quot;HMR&quot;:
+        qq, bit = q[0], op.bit
+        if op.cond is None:
+            # X 基测量的结果取决于 Z 帧：测量结果在 z[q]+1 层可用；测量后比特被重置，帧清零。
+            # 这条“清零”只有无条件时才成立——有条件时可能没执行，只能取 max（保守）。
+            c[bit] = z[qq] + 1
+            x[qq] = 0
+            z[qq] = 0
+        else:
+            c[bit] = max(c[bit], d, z[qq] + 1)
+            x[qq] = max(x[qq], d)
+            z[qq] = max(z[qq], d)
+    elif k == &quot;R&quot;:
+        qq = q[0]
+        if op.cond is None:
+            x[qq] = 0
+            z[qq] = 0
+        else:
+            x[qq] = max(x[qq], d)
+    else:
+        raise ValueError(f&quot;operation type not handled in reaction_depth: {k}&quot;)
+
+
+def reaction_depth(ops: Iterable[Op], num_qubits: int, num_bits: int) -&gt; int:
+    &quot;&quot;&quot;边读边算的 reaction depth。&quot;&quot;&quot;
+    x, z, c = [0] * num_qubits, [0] * num_qubits, [0] * num_bits
+    for op in ops:            # 只遍历一次，不保存 op：内存是 O(比特数)，与线路长度无关
+        _step(x, z, c, op)
+    return max([0, *x, *z, *c])
+
+
+def cost_summary(ops: Iterable[Op], num_qubits: int, num_bits: int) -&gt; dict:
+    &quot;&quot;&quot;一次遍历同时得到 Toffoli 数和 reaction depth。&quot;&quot;&quot;
+    # 比赛的评分同时看 Toffoli 数（和比特数），评测器若对每个指标各遍历一次，就要么物化、要么
+    # 重新生成线路。把所有“流式指标”合进一个循环是常见做法。
+    x, z, c = [0] * num_qubits, [0] * num_qubits, [0] * num_bits
+    toffolis = 0
+    for op in ops:
+        if op.kind in (&quot;CCX&quot;, &quot;CCZ&quot;):
+            toffolis += 1
+        _step(x, z, c, op)
+    return {&quot;toffolis&quot;: toffolis, &quot;reaction_depth&quot;: max([0, *x, *z, *c])}</code></pre></div></div></details>
+<h2 id="a2-8">面试官追问 &amp; 对照源码</h2>
+<ul>
+<li>kickmix 还支持 <code>PUSH_CONDITION</code> / <code>POP_CONDITION</code>：一段代码整体受某个条件控制。用一个栈保存条件深度，怎么改你的代码？对照 <a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/circuit/circuit_util.cc#L182-L188">circuit_util.cc L182–L188</a>。</li>
+<li>无条件 SWAP 在 kickmix 里直接交换两个比特的深度，有条件时则互相取 max：<a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/circuit/circuit_util.cc#L80-L95">L80–L95</a>。为什么条件 SWAP 不能直接交换？</li>
+<li>本题期望值全部来自 kickmix 自己的测试：<a class="src" href="https://github.com/quantumlib/Qualtran/blob/f559b12af459e7e97e6c6c382434431c03b903c9/kickmix/src/kickmix/circuit/circuit.test.cc#L172-L300">circuit.test.cc</a>。如果要给 #1993 提 PR，你会怎么写一个“内存不随线路长度增长”的回归测试？</li>
+<li>比赛评分看 Toffoli 数和比特数；reaction depth 决定运行时间。三者之间有哪些取舍（例如用更多辅助比特换更浅的深度）？</li>
+</ul>
+
+<nav class="pager"><a href="a1_bitsliced_sim.html">← 上一题 A1</a><a href="a3_repetition_decoder.html">A3 下一题 →</a></nav>
+</main>
+<aside class="outline" aria-label="outline"><div class="ttl">本页内容</div>
+<a class="o2" href="#a2-1">题面速览</a>
+<a class="o2" href="#a2-2">直觉与类比</a>
+<a class="o2" href="#a2-3">图解：三个数组如何被一条 CCX 更新</a>
+<a class="o2" href="#a2-4">逐步演示</a>
+<a class="o2" href="#a2-5">易错点</a>
+<a class="o2" href="#a2-6">三级提示</a>
+<a class="o2" href="#a2-7">参考解</a>
+<a class="o2" href="#a2-8">面试官追问 &amp; 对照源码</a></aside>
+</div>
+<button class="theme-btn" type="button" id="theme-btn">◐ 主题</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+<script>
+/* ai-infra-dev-skills · shared page behaviour. Pure DOM, no dependencies, works from file:// and in print. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var BODY = document.body || document.documentElement;
+  var KEY = (BODY.getAttribute && BODY.getAttribute("data-store")) || "aids";
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(KEY + ":" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(KEY + ":" + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var PRINT = /[?&]print\b/.test(location.search) || window.__PRINT__;
+  function each(sel, fn, root) { Array.prototype.forEach.call((root || document).querySelectorAll(sel), fn); }
+
+  // ------------------------------------------------------------------ theme
+  function applyTheme(t) { if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme"); }
+  applyTheme(PRINT ? "light" : store.get("theme", null));
+  function initTheme() {
+    var b = document.getElementById("theme-btn"); if (!b) return;
+    b.addEventListener("click", function () {
+      var cur = document.documentElement.getAttribute("data-theme");
+      var dark = cur ? cur === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(dark ? "light" : "dark"); store.set("theme", dark ? "light" : "dark");
+    });
+  }
+
+  // ------------------------------------------------------------------ flow diagrams (React-Flow style, static SVG)
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function txt(parent, x, y, s, cls, anchor) { var t = el("text", { x: x, y: y, "class": cls, "text-anchor": anchor || "middle" }, parent); t.textContent = s; return t; }
+  function renderFlow(host, spec) {
+    var cfg = spec.cfg || {}, CW = cfg.cw || 200, RH = cfg.rh || 88, NW = cfg.nw || 160, PAD = 26;
+    var N = {}, maxX = 0, maxY = 0;
+    spec.nodes.forEach(function (n) {
+      var w = NW * n.w, h = n.s ? 52 : 38, x = PAD + n.c * CW, y = PAD + 14 + n.r * RH;
+      N[n.id] = { n: n, x: x, y: y, w: w, h: h, cx: x + w / 2, cy: y + h / 2 };
+      maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+    });
+    var groups = (spec.groups || []).map(function (g) {
+      var x0 = PAD + g.c0 * CW - 14, y0 = PAD + 14 + g.r0 * RH - 28, x1 = PAD + g.c1 * CW + NW + 14, y1 = PAD + 14 + g.r1 * RH + 52 + 14;
+      maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1); return { g: g, x0: x0, y0: y0, x1: x1, y1: y1 };
+    });
+    var W = maxX + PAD, H = maxY + PAD;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, role: "img", "aria-label": spec.title });
+    var uid = "f" + Math.random().toString(36).slice(2, 8);
+    var pat = el("pattern", { id: uid + "dot", width: 16, height: 16, patternUnits: "userSpaceOnUse" }, el("defs", {}, svg));
+    el("circle", { cx: 1, cy: 1, r: 1, "class": "f-bgdot" }, pat);
+    var bg = el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#" + uid + "dot)" }, svg);
+    groups.forEach(function (G) {
+      var gg = el("g", { "class": "f-grp" + (G.g.k ? " k-" + G.g.k : "") }, svg);
+      el("rect", { x: G.x0, y: G.y0, width: G.x1 - G.x0, height: G.y1 - G.y0, rx: 10 }, gg);
+      txt(gg, G.x0 + 10, G.y0 + 15, G.g.t, "", "start");
+    });
+    var edgeLayer = el("g", {}, svg), nodeLayer = el("g", {}, svg), topLayer = el("g", {}, svg);
+    function side(A, B) {
+      var dx = B.cx - A.cx, dy = B.cy - A.cy;
+      if (Math.abs(dx) >= Math.abs(dy) * 0.9) return dx >= 0 ? ["r", "l"] : ["l", "r"];
+      return dy >= 0 ? ["b", "t"] : ["t", "b"];
+    }
+    function port(P, s) { return s === "r" ? [P.x + P.w, P.cy] : s === "l" ? [P.x, P.cy] : s === "t" ? [P.cx, P.y] : [P.cx, P.y + P.h]; }
+    function dir(s) { return s === "r" ? [1, 0] : s === "l" ? [-1, 0] : s === "t" ? [0, -1] : [0, 1]; }
+    var nodeEdges = {};
+    spec.edges.forEach(function (e) {
+      var as = e.a.split(":"), bs = e.b.split(":"), A = N[as[0]], B = N[bs[0]];
+      var auto = side(A, B), sa = as[1] || auto[0], sb = bs[1] || auto[1];
+      var p0 = port(A, sa), p3 = port(B, sb), d0 = dir(sa), d3 = dir(sb);
+      var dist = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]), off = Math.max(36, Math.min(140, dist * 0.45));
+      if (sa === sb) off = Math.max(off, 60);
+      var p1 = [p0[0] + d0[0] * off, p0[1] + d0[1] * off], p2 = [p3[0] + d3[0] * (off + 6), p3[1] + d3[1] * (off + 6)];
+      var end = [p3[0] + d3[0] * 8, p3[1] + d3[1] * 8];
+      var k = e.k ? " k-" + e.k : "", eid = as[0] + ">" + bs[0];
+      var path = el("path", { d: "M" + p0 + " C" + p1 + " " + p2 + " " + end, "class": "f-e" + k + (e.anim ? " anim" : "") + (e.dash ? " dash" : ""), "data-edge": eid }, edgeLayer);
+      // arrowhead: tip on the target port, body outside the node, drawn above the nodes
+      var bx = p3[0] + d3[0] * 9, by = p3[1] + d3[1] * 9;
+      var ah = el("path", { d: "M" + p3 + " L" + (bx + d3[1] * 4.5) + "," + (by - d3[0] * 4.5) + " L" + (bx - d3[1] * 4.5) + "," + (by + d3[0] * 4.5) + " z", "class": "f-ah" + k, "data-edge": eid }, topLayer);
+      var items = [path, ah];
+      if (e.t) {
+        var t = 0.5, mx = Math.pow(1 - t, 3) * p0[0] + 3 * Math.pow(1 - t, 2) * t * p1[0] + 3 * (1 - t) * t * t * p2[0] + t * t * t * end[0];
+        var my = Math.pow(1 - t, 3) * p0[1] + 3 * Math.pow(1 - t, 2) * t * p1[1] + 3 * (1 - t) * t * t * p2[1] + t * t * t * end[1];
+        var lg = el("g", { "class": "f-el", "data-edge": eid }, topLayer);
+        var tw = 12; for (var ci = 0; ci < e.t.length; ci++) tw += e.t.charCodeAt(ci) > 0x2E7F ? 11.5 : 6.6; tw = Math.max(24, tw);
+        var horiz = (sa === "l" || sa === "r") && (sb === "l" || sb === "r");
+        var gap = horiz ? Math.abs(end[0] - p0[0]) : Math.abs(end[1] - p0[1]);
+        if (horiz && tw > gap - 6) my = Math.min(p0[1], end[1]) - 15;
+        else if (!horiz && sa !== sb && 20 > gap - 4) mx = Math.max(p0[0], end[0]) + tw / 2 + 8;
+        el("rect", { x: mx - tw / 2, y: my - 10, width: tw, height: 18, rx: 5 }, lg);
+        txt(lg, mx, my + 3.5, e.t, "");
+        items.push(lg);
+      }
+      [as[0], bs[0]].forEach(function (id) { (nodeEdges[id] = nodeEdges[id] || []).push({ items: items, other: id === as[0] ? bs[0] : as[0] }); });
+    });
+    var nodeEls = {};
+    spec.nodes.forEach(function (n) {
+      var P = N[n.id], g = el("g", { "class": "f-node" + (n.k ? " k-" + n.k : ""), "data-node": n.id }, nodeLayer);
+      el("rect", { x: P.x, y: P.y, width: P.w, height: P.h, rx: 9, "class": "f-box" }, g);
+      txt(g, P.cx, P.y + (n.s ? 21 : 23.5), n.t, "f-t");
+      if (n.s) txt(g, P.cx, P.y + 39, n.s, "f-s");
+      [[P.x, P.cy], [P.x + P.w, P.cy], [P.cx, P.y], [P.cx, P.y + P.h]].forEach(function (h) { el("circle", { cx: h[0], cy: h[1], r: 2.6, "class": "f-handle" }, g); });
+      nodeEls[n.id] = g;
+      g.addEventListener("mouseenter", function () {
+        if (svg.classList.contains("f-step")) return;
+        svg.classList.add("f-on"); g.classList.add("hl");
+        (nodeEdges[n.id] || []).forEach(function (c) { c.items.forEach(function (x) { x.classList.add("hl"); }); nodeEls[c.other].classList.add("hl"); });
+      });
+      g.addEventListener("mouseleave", function () {
+        if (svg.classList.contains("f-step")) return;
+        svg.classList.remove("f-on"); each(".hl", function (x) { x.classList.remove("hl"); }, svg);
+      });
+    });
+    host.appendChild(svg);
+    try {   // grow the canvas to whatever was drawn (loop edges can swing outside the grid)
+      var bb = svg.getBBox(), x0 = Math.min(0, bb.x - 12), y0 = Math.min(0, bb.y - 12);
+      var x1 = Math.max(W, bb.x + bb.width + 12), y1 = Math.max(H, bb.y + bb.height + 12);
+      svg.setAttribute("viewBox", x0 + " " + y0 + " " + (x1 - x0) + " " + (y1 - y0)); svg.setAttribute("width", x1 - x0);
+      bg.setAttribute("x", x0); bg.setAttribute("y", y0); bg.setAttribute("width", x1 - x0); bg.setAttribute("height", y1 - y0);
+    } catch (err) {}
+  }
+  function initFlows() {
+    each(".flow-body[data-flow]", function (h) {
+      try { renderFlow(h, JSON.parse(h.getAttribute("data-flow"))); } catch (e) { h.textContent = "diagram error: " + e; }
+    });
+  }
+
+  // ------------------------------------------------------------------ steppers (with flow highlighting + autoplay)
+  function initStepper(root) {
+    var steps = Array.prototype.slice.call(root.querySelectorAll(":scope > .st-body > .step"));
+    if (!steps.length) return;
+    root.classList.add("js");
+    var count = root.querySelector(".st-count"), prev = root.querySelector(".st-prev"), next = root.querySelector(".st-next");
+    var play = root.querySelector(".st-play"), dotsBox = root.querySelector(".st-dots"), dia = root.querySelector(".st-diagram");
+    var seen = {}, cur = 0, timer = null;
+    var dots = steps.map(function (s, i) {
+      var b = document.createElement("button"); b.className = "st-dot"; b.type = "button"; b.textContent = String(i + 1);
+      b.title = (s.querySelector(".step-title") || {}).textContent || "";
+      b.addEventListener("click", function () { stop(); show(i); }); dotsBox.appendChild(b); return b;
+    });
+    function show(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i)); seen[cur] = true;
+      steps.forEach(function (s, j) { s.classList.toggle("active", j === cur); });
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === cur); d.classList.toggle("seen", !!seen[j]); });
+      count.textContent = (cur + 1) + " / " + steps.length; prev.disabled = cur === 0; next.disabled = cur === steps.length - 1;
+      if (!dia) return;
+      var hl = (steps[cur].getAttribute("data-hl") || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      each("svg", function (svg) { svg.classList.toggle("f-step", hl.length > 0); }, dia);
+      each("[data-node]", function (n) { n.classList.toggle("hl", hl.indexOf(n.getAttribute("data-node")) >= 0); }, dia);
+      each("[data-edge]", function (e) { var ab = e.getAttribute("data-edge").split(">"); e.classList.toggle("hl", hl.indexOf(ab[0]) >= 0 && hl.indexOf(ab[1]) >= 0); }, dia);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; play.textContent = play.getAttribute("data-play"); } }
+    play.addEventListener("click", function () {
+      if (timer) { stop(); return; }
+      if (cur === steps.length - 1) show(0);
+      play.textContent = play.getAttribute("data-pause");
+      timer = setInterval(function () { if (cur >= steps.length - 1) stop(); else show(cur + 1); }, 2600);
+    });
+    prev.addEventListener("click", function () { stop(); show(cur - 1); });
+    next.addEventListener("click", function () { stop(); show(cur + 1); });
+    root.setAttribute("tabindex", "0");
+    root.addEventListener("keydown", function (e) {
+      if (e.target !== root) return;
+      if (e.key === "ArrowRight") { stop(); show(cur + 1); e.preventDefault(); }
+      if (e.key === "ArrowLeft") { stop(); show(cur - 1); e.preventDefault(); }
+    });
+    show(0);
+  }
+
+  // ------------------------------------------------------------------ tabs, copy, scroll-spy, progress
+  function initTabs() {
+    each(".tabs", function (t) {
+      var btns = t.querySelectorAll(":scope > .tab-heads > .tab-btn"), panes = t.querySelectorAll(":scope > .tab-pane");
+      Array.prototype.forEach.call(btns, function (b, i) {
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(btns, function (x, j) { x.classList.toggle("on", i === j); });
+          Array.prototype.forEach.call(panes, function (x, j) { x.classList.toggle("on", i === j); });
+        });
+      });
+    });
+  }
+  function initCopy() {
+    each(".codebox .copy", function (b) {
+      b.addEventListener("click", function () {
+        var code = b.closest(".codebox").querySelector("code").innerText, label = b.textContent;
+        var done = function () { b.textContent = BODY.getAttribute("data-copied") || "✓"; setTimeout(function () { b.textContent = label; }, 1200); };
+        if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () {}); else done();
+      });
+    });
+  }
+  function initSpy() {
+    var links = Array.prototype.slice.call(document.querySelectorAll(".sidebar a[href^='#'], .outline a[href^='#']"));
+    if (!links.length) return;
+    var targets = links.map(function (a) { return document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1))); });
+    function onScroll() {
+      var best = -1;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 130) best = i; });
+      var id = best >= 0 && targets[best] ? targets[best].id : null;
+      links.forEach(function (a) { a.classList.toggle("cur", !!id && a.getAttribute("href") === "#" + id); });
+    }
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  }
+  function initProgress() {
+    var done = store.get("done", {}) || {};
+    var box = document.getElementById("done-box");
+    if (box) {
+      var id = box.getAttribute("data-id"); box.checked = !!done[id];
+      box.addEventListener("change", function () { var d = store.get("done", {}) || {}; if (box.checked) d[id] = true; else delete d[id]; store.set("done", d); });
+    }
+    each(".sidebar a[data-id]", function (a) { a.classList.toggle("done", !!done[a.getAttribute("data-id")]); });
+    var cards = document.querySelectorAll(".card[data-id]");
+    if (!cards.length) return;
+    function refresh() {
+      var d = store.get("done", {}) || {}, n = 0, mins = 0, total = 0;
+      Array.prototype.forEach.call(cards, function (c) {
+        var m = +c.getAttribute("data-min") || 0, on = !!d[c.getAttribute("data-id")]; total += m;
+        c.classList.toggle("done", on); var cb = c.querySelector("input.chk"); if (cb) cb.checked = on;
+        if (on) { n += 1; mins += m; }
+      });
+      var bar = document.getElementById("prog-bar"), t = document.getElementById("prog-text");
+      if (bar) bar.style.width = (100 * n / cards.length).toFixed(1) + "%";
+      if (t) t.textContent = (t.getAttribute("data-fmt") || "{n} / {N} · {m} / {M} min")
+        .replace("{n}", n).replace("{N}", cards.length).replace("{m}", mins).replace("{M}", total);
+    }
+    each("input.chk", function (cb) {
+      cb.addEventListener("click", function (e) { e.stopPropagation(); });
+      cb.addEventListener("change", function () {
+        var d = store.get("done", {}) || {}, id = cb.closest(".card").getAttribute("data-id");
+        if (cb.checked) d[id] = true; else delete d[id]; store.set("done", d); refresh();
+      });
+    });
+    refresh();
+  }
+
+  function boot() {
+    initTheme(); initFlows(); each(".stepper", initStepper); initTabs(); initCopy(); initSpy(); initProgress();
+    if (window.hljs) each("pre code[class*='language-']", function (c) { try { window.hljs.highlightElement(c); } catch (e) {} });
+    if (PRINT) each("details", function (d) { d.open = true; });
+    document.documentElement.setAttribute("data-ready", "1");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+
+</script>
+</body>
+</html>
